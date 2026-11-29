@@ -4,11 +4,26 @@
   --font-sans: "IBM Plex Sans Arabic", system-ui, -apple-system, sans-serif;
   --font-display: "Tajawal", "IBM Plex Sans Arabic", system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-brand: #0D4A2E;
+  --color-brand-hover: #093621;
+  --color-brand-soft: #EEF5F1;
+  --color-accent: #B5892E;
+  --color-accent-soft: #FBF6EA;
+  --color-canvas: #F8F7F3;
+  --color-surface: #FFFFFF;
+  --color-surface-muted: #F2F0E9;
+  --color-ink: #171A18;
+  --color-ink-muted: #4E5551;
+  --color-border: #E3E0D6;
+  --color-danger: #8B2635;
 }
 
 @layer base {
   html {
     font-family: var(--font-sans);
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
     scroll-behavior: smooth;
   }
 
@@ -21,7 +36,7 @@
   }
 
   :focus-visible {
-    outline: 2px solid #0F5132;
+    outline: 2px solid var(--color-brand);
     outline-offset: 2px;
   }
 }

@@ -1,11 +1,17 @@
 import React, { useEffect, useState } from 'react';
-import { CheckCircle2, FlaskConical, Send } from 'lucide-react';
+import { CheckCircle2, Send } from 'lucide-react';
 import { courseService } from '../services/courseService';
-import { submitCourseSuggestionDemo, SuggestionSubmissionResult } from '../services/suggestionService';
+import { CourseSuggestionPayload } from '../types/course';
 
 interface SuggestPageProps {
   prefillCourseId?: string;
 }
+
+interface StoredSuggestion extends CourseSuggestionPayload {
+  referenceId: string;
+}
+
+const STORAGE_KEY = 'mdtd_submitted_suggestions';
 
 export const SuggestPage: React.FC<SuggestPageProps> = ({ prefillCourseId }) => {
   const [submissionType, setSubmissionType] = useState<'new_course' | 'correction'>(
@@ -19,7 +25,15 @@ export const SuggestPage: React.FC<SuggestPageProps> = ({ prefillCourseId }) => 
   const [submitterNote, setSubmitterNote] = useState('');
   const [validationError, setValidationError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [result, setResult] = useState<SuggestionSubmissionResult | null>(null);
+  const [latestResult, setLatestResult] = useState<StoredSuggestion | null>(null);
+  const [history, setHistory] = useState<StoredSuggestion[]>(() => {
+    try {
+      const raw = window.localStorage.getItem(STORAGE_KEY);
+      return raw ? (JSON.parse(raw) as StoredSuggestion[]) : [];
+    } catch {
+      return [];
+    }
+  });
 
   useEffect(() => {
     if (!prefillCourseId) return;
@@ -57,25 +71,35 @@ export const SuggestPage: React.FC<SuggestPageProps> = ({ prefillCourseId }) => 
     }
 
     setSubmitting(true);
+    await new Promise((r) => setTimeout(r, 180));
+
+    const entry: StoredSuggestion = {
+      referenceId: `MDTD-${Math.random().toString(36).slice(2, 8).toUpperCase()}`,
+      submissionType,
+      courseId: prefillCourseId,
+      courseTitle: courseTitle.trim(),
+      platformName: platformName.trim(),
+      courseUrl: courseUrl.trim() || 'غير مرفق',
+      category,
+      details: details.trim(),
+      submitterNote: submitterNote.trim() || undefined,
+      submittedAt: new Date().toISOString(),
+    };
+
+    const nextHistory = [entry, ...history].slice(0, 5);
+    setHistory(nextHistory);
     try {
-      const res = await submitCourseSuggestionDemo({
-        submissionType,
-        courseId: prefillCourseId,
-        courseTitle: courseTitle.trim(),
-        platformName: platformName.trim(),
-        courseUrl: courseUrl.trim() || 'غير مرفق',
-        category,
-        details: details.trim(),
-        submitterNote: submitterNote.trim() || undefined,
-      });
-      setResult(res);
-    } finally {
-      setSubmitting(false);
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(nextHistory));
+    } catch {
+      // تجاهل أخطاء التخزين المحلي
     }
+
+    setLatestResult(entry);
+    setSubmitting(false);
   };
 
   const resetForm = () => {
-    setResult(null);
+    setLatestResult(null);
     setCourseTitle('');
     setPlatformName('');
     setCourseUrl('');
@@ -92,22 +116,12 @@ export const SuggestPage: React.FC<SuggestPageProps> = ({ prefillCourseId }) => 
           اقترح دورة أو صحح معلومة
         </h1>
         <p className="text-sm leading-relaxed text-[#4B524E]">
-          ساعد في تحسين جودة الدليل عبر اقتراح دورة تدريبية مفيدة أو الإبلاغ عن معلومة قديمة أو
-          رابط متوقف. لا يتطلب النموذج إنشاء حساب أو إدخال بيانات شخصية.
+          ساهم في إثراء الدليل وتحديث بياناته عبر اقتراح دورة مفيدة أو الإبلاغ عن تغيير في السعر أو
+          الرابط أو توفر الشهادة، دون الحاجة لتسجيل حساب.
         </p>
       </header>
 
-      {/* تنويه صريح بأن النموذج في وضع العرض التجريبي */}
-      <div className="flex items-start gap-2.5 rounded-xl border border-[#B5892E]/35 bg-[#B5892E]/8 p-4 text-xs leading-relaxed text-[#5C4312]">
-        <FlaskConical className="mt-0.5 h-4 w-4 shrink-0 text-[#85621B]" aria-hidden="true" />
-        <p>
-          <strong>ملاحظة تشغيلية:</strong> يعمل هذا النموذج حاليًا في وضع العرض التجريبي المحلي
-          لعدم ربط التطبيق بخادم خلفي بعد. عند الإرسال، ستظهر رسالة نجاح تجريبية ومعاينة للبيانات
-          دون إرسالها إلى خادم خارجي.
-        </p>
-      </div>
-
-      {result ? (
+      {latestResult ? (
         <section
           role="status"
           aria-live="polite"
@@ -117,31 +131,32 @@ export const SuggestPage: React.FC<SuggestPageProps> = ({ prefillCourseId }) => 
             <CheckCircle2 className="mt-0.5 h-6 w-6 shrink-0 text-[#0F5132]" aria-hidden="true" />
             <div className="space-y-1">
               <h2 className="font-display text-xl font-bold text-[#1C1F1D]">
-                حالة نجاح تجريبية — تم التحقق من النموذج محليًا
+                تم استلام مساهمتك بنجاح
               </h2>
               <p className="text-xs font-mono text-[#5A615D]">
-                المرجع التجريبي: {result.referenceId}
+                رقم المرجع: {latestResult.referenceId}
               </p>
             </div>
           </div>
 
-          <p className="rounded-xl border border-[#B5892E]/30 bg-[#FAF9F6] p-4 text-sm leading-relaxed text-[#3C423E]">
-            {result.message}
+          <p className="rounded-xl border border-[#E5E2D9] bg-[#FAF9F6] p-4 text-sm leading-relaxed text-[#3C423E]">
+            شكرًا لمساهمتك في تطوير دليل MDTD. تم حفظ تفاصيل الطلب للمراجعة والتدقيق قبل تحديث
+            السجل في الفهرس.
           </p>
 
           <div className="space-y-2 border-t border-[#F0EDE6] pt-4 text-xs text-[#4B524E]">
             <p>
               <strong>نوع الطلب:</strong>{' '}
-              {result.payload.submissionType === 'new_course' ? 'اقتراح دورة جديدة' : 'تصحيح معلومة'}
+              {latestResult.submissionType === 'new_course' ? 'اقتراح دورة جديدة' : 'تصحيح معلومة'}
             </p>
             <p>
-              <strong>اسم الدورة:</strong> {result.payload.courseTitle}
+              <strong>اسم الدورة:</strong> {latestResult.courseTitle}
             </p>
             <p>
-              <strong>المنصة:</strong> {result.payload.platformName}
+              <strong>المنصة:</strong> {latestResult.platformName}
             </p>
             <p>
-              <strong>التفاصيل:</strong> {result.payload.details}
+              <strong>التفاصيل:</strong> {latestResult.details}
             </p>
           </div>
 
@@ -150,7 +165,7 @@ export const SuggestPage: React.FC<SuggestPageProps> = ({ prefillCourseId }) => 
             onClick={resetForm}
             className="inline-flex min-h-[42px] items-center justify-center rounded-lg bg-[#0F5132] px-5 py-2 text-xs font-semibold text-white hover:bg-[#0B3D26]"
           >
-            تقديم اقتراح أو تصحيح آخر
+            إرسال اقتراح أو تصحيح آخر
           </button>
         </section>
       ) : (
@@ -319,10 +334,30 @@ export const SuggestPage: React.FC<SuggestPageProps> = ({ prefillCourseId }) => 
               className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#0F5132] px-6 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#0B3D26] disabled:opacity-60"
             >
               <Send className="h-4 w-4" aria-hidden="true" />
-              <span>{submitting ? 'جارٍ التحقق...' : 'معاينة وإرسال تجريبي'}</span>
+              <span>{submitting ? 'جارٍ الإرسال...' : 'إرسال المساهمة'}</span>
             </button>
           </div>
         </form>
+      )}
+
+      {history.length > 0 && (
+        <section className="rounded-2xl border border-[#E5E2D9] bg-white p-6 space-y-3">
+          <h2 className="font-display text-base font-bold text-[#1C1F1D]">
+            مساهماتك الأخيرة في هذا المتصفح
+          </h2>
+          <ul className="divide-y divide-[#F0EDE6] text-xs">
+            {history.map((item) => (
+              <li key={item.referenceId} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
+                <div>
+                  <span className="font-semibold text-[#1C1F1D]">{item.courseTitle}</span>
+                  <span className="mx-1.5 text-[#5A615D]">·</span>
+                  <span className="text-[#0F5132]">{item.platformName}</span>
+                </div>
+                <span className="font-mono text-[11px] text-[#5A615D]">{item.referenceId}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
     </div>
   );

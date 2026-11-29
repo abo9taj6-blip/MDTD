@@ -13,6 +13,8 @@ import {
 export type AppPage =
   | 'home'
   | 'search'
+  | 'tracks'
+  | 'favorites'
   | 'course'
   | 'about'
   | 'sources'
@@ -30,6 +32,8 @@ export interface RouteState {
 const VALID_PAGES: AppPage[] = [
   'home',
   'search',
+  'tracks',
+  'favorites',
   'course',
   'about',
   'sources',

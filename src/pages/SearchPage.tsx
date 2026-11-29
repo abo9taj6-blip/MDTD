@@ -1,8 +1,9 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   Check,
-  GitCompareArrows,
+  ChevronDown,
+  ChevronUp,
   LayoutGrid,
   List,
   RotateCcw,
@@ -40,10 +41,8 @@ interface SearchPageProps {
   onUpdateQuery: (next: CourseFilterQuery, resetPage?: boolean) => void;
   onChangeViewMode: (mode: ViewMode) => void;
   onSelectCourse: (courseId: string) => void;
-  compareCourses: Course[];
-  onToggleCompare: (course: Course) => void;
-  onClearCompare: () => void;
-  onOpenCompare: () => void;
+  favoriteIds: string[];
+  onToggleFavorite: (courseId: string) => void;
 }
 
 const DURATION_OPTIONS: Array<{ value: DurationRange; label: string }> = [
@@ -100,10 +99,8 @@ export const SearchPage: React.FC<SearchPageProps> = ({
   onUpdateQuery,
   onChangeViewMode,
   onSelectCourse,
-  compareCourses,
-  onToggleCompare,
-  onClearCompare,
-  onOpenCompare,
+  favoriteIds,
+  onToggleFavorite,
 }) => {
   const [inputText, setInputText] = useState(query.q ?? '');
   const [results, setResults] = useState<Course[]>([]);
@@ -113,6 +110,18 @@ export const SearchPage: React.FC<SearchPageProps> = ({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
+
+  const hasAdvancedActive = Boolean(
+    (query.platform && query.platform !== 'all') ||
+      (query.duration && query.duration !== 'all') ||
+      (query.level && query.level !== 'all') ||
+      (query.content_type && query.content_type !== 'all') ||
+      (query.delivery_mode && query.delivery_mode !== 'all')
+  );
+  const [advancedOpen, setAdvancedOpen] = useState(hasAdvancedActive);
+
+  // منع تداخل الطلبات وإظهار نتائج قديمة عند تغيير الفلاتر بسرعة
+  const requestIdRef = useRef(0);
 
   const [filterOptions, setFilterOptions] = useState<{
     categories: string[];
@@ -129,25 +138,34 @@ export const SearchPage: React.FC<SearchPageProps> = ({
   }, [query.q]);
 
   useEffect(() => {
+    if (hasAdvancedActive) setAdvancedOpen(true);
+  }, [hasAdvancedActive]);
+
+  useEffect(() => {
     courseService.getFilterOptions().then(setFilterOptions);
   }, []);
 
   const fetchResults = async () => {
+    const reqId = ++requestIdRef.current;
     setLoading(true);
     setErrorMsg(null);
     try {
       const response = await courseService.searchCourses(query);
+      if (reqId !== requestIdRef.current) return;
       setResults(response.items);
       setTotal(response.total);
       setTotalPages(response.totalPages);
     } catch (err) {
+      if (reqId !== requestIdRef.current) return;
       setErrorMsg(
         err instanceof Error
           ? err.message
           : 'حدث خطأ أثناء تحميل بيانات الدورات. يرجى المحاولة مجددًا.'
       );
     } finally {
-      setLoading(false);
+      if (reqId === requestIdRef.current) {
+        setLoading(false);
+      }
     }
   };
 
@@ -174,21 +192,21 @@ export const SearchPage: React.FC<SearchPageProps> = ({
     if (query.q?.trim()) list.push({ key: 'q', label: `البحث: «${query.q.trim()}»` });
     if (query.category && query.category !== 'all')
       list.push({ key: 'category', label: `التخصص: ${query.category}` });
-    if (query.platform && query.platform !== 'all')
-      list.push({ key: 'platform', label: `المنصة: ${query.platform}` });
-    if (query.cost_type && query.cost_type !== 'all')
-      list.push({ key: 'cost_type', label: `التكلفة: ${getCostShortLabel(query.cost_type)}` });
     if (query.language && query.language !== 'all')
       list.push({ key: 'language', label: `اللغة: ${query.language}` });
-    if (query.duration && query.duration !== 'all') {
-      const durLabel = DURATION_OPTIONS.find((d) => d.value === query.duration)?.label ?? '';
-      list.push({ key: 'duration', label: `المدة: ${durLabel}` });
-    }
+    if (query.cost_type && query.cost_type !== 'all')
+      list.push({ key: 'cost_type', label: `التكلفة: ${getCostShortLabel(query.cost_type)}` });
     if (query.certificate_status && query.certificate_status !== 'all')
       list.push({
         key: 'certificate_status',
         label: `الشهادة: ${getCertificateLabel(query.certificate_status)}`,
       });
+    if (query.platform && query.platform !== 'all')
+      list.push({ key: 'platform', label: `المنصة: ${query.platform}` });
+    if (query.duration && query.duration !== 'all') {
+      const durLabel = DURATION_OPTIONS.find((d) => d.value === query.duration)?.label ?? '';
+      list.push({ key: 'duration', label: `المدة: ${durLabel}` });
+    }
     if (query.level && query.level !== 'all')
       list.push({ key: 'level', label: `المستوى: ${getLevelLabel(query.level)}` });
     if (query.content_type && query.content_type !== 'all')
@@ -199,6 +217,16 @@ export const SearchPage: React.FC<SearchPageProps> = ({
         label: `النمط: ${getDeliveryModeLabel(query.delivery_mode)}`,
       });
     return list;
+  }, [query]);
+
+  const advancedActiveCount = useMemo(() => {
+    let count = 0;
+    if (query.platform && query.platform !== 'all') count++;
+    if (query.duration && query.duration !== 'all') count++;
+    if (query.level && query.level !== 'all') count++;
+    if (query.content_type && query.content_type !== 'all') count++;
+    if (query.delivery_mode && query.delivery_mode !== 'all') count++;
+    return count;
   }, [query]);
 
   const handleResetFilters = () => {
@@ -260,241 +288,268 @@ export const SearchPage: React.FC<SearchPageProps> = ({
 
   const currentPage = query.page ?? 1;
 
-  const FilterControls = () => (
-    <div className="space-y-5">
-      <div className="flex items-center justify-between border-b border-[#E5E2D9] pb-3">
-        <h2 className="font-display text-base font-bold text-[#1C1F1D]">تصفية النتائج</h2>
-        {activeFilters.length > 0 && (
-          <button
-            type="button"
-            onClick={handleResetFilters}
-            className="inline-flex items-center gap-1 text-xs font-semibold text-[#8B2635] hover:underline"
-          >
-            <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>مسح الكل</span>
-          </button>
-        )}
-      </div>
+  const FilterControls = ({ forceExpanded = false }: { forceExpanded?: boolean }) => {
+    const showAdvanced = forceExpanded || advancedOpen;
+    return (
+      <div className="space-y-4">
+        <div className="flex items-center justify-between border-b border-[var(--color-border)] pb-3">
+          <h2 className="font-display text-base font-bold text-[var(--color-ink)]">تصفية النتائج</h2>
+          {activeFilters.length > 0 && (
+            <button
+              type="button"
+              onClick={handleResetFilters}
+              className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--color-danger)] hover:underline"
+            >
+              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>مسح الكل</span>
+            </button>
+          )}
+        </div>
 
-      {/* التخصص */}
-      <div className="space-y-1.5">
-        <label htmlFor="filter-category" className="block text-xs font-semibold text-[#2D3330]">
-          التخصص أو المجال
-        </label>
-        <select
-          id="filter-category"
-          value={query.category ?? 'all'}
-          onChange={(e) => onUpdateQuery({ ...query, category: e.target.value, page: 1 }, true)}
-          className="h-10 w-full rounded-lg border border-[#D4CFC2] bg-white px-3 text-sm text-[#1C1F1D] focus:border-[#0F5132] focus:outline-none"
-        >
-          <option value="all">جميع التخصصات</option>
-          {filterOptions.categories.map((cat) => (
-            <option key={cat} value={cat}>
-              {cat}
-            </option>
-          ))}
-        </select>
-      </div>
+        {/* الفلاتر الأساسية الأربعة */}
+        <div className="space-y-4">
+          <div className="space-y-1.5">
+            <label htmlFor="filter-category" className="block text-xs font-semibold text-[var(--color-ink)]">
+              التخصص
+            </label>
+            <select
+              id="filter-category"
+              value={query.category ?? 'all'}
+              onChange={(e) => onUpdateQuery({ ...query, category: e.target.value, page: 1 }, true)}
+              className="h-10 w-full rounded-lg border border-[var(--color-border)] bg-white px-3 text-sm text-[var(--color-ink)] focus:border-[var(--color-brand)] focus:outline-none"
+            >
+              <option value="all">جميع التخصصات</option>
+              {filterOptions.categories.map((cat) => (
+                <option key={cat} value={cat}>
+                  {cat}
+                </option>
+              ))}
+            </select>
+          </div>
 
-      {/* المنصة المقدمة */}
-      <div className="space-y-1.5">
-        <label htmlFor="filter-platform" className="block text-xs font-semibold text-[#2D3330]">
-          المنصة المقدمة
-        </label>
-        <select
-          id="filter-platform"
-          value={query.platform ?? 'all'}
-          onChange={(e) => onUpdateQuery({ ...query, platform: e.target.value, page: 1 }, true)}
-          className="h-10 w-full rounded-lg border border-[#D4CFC2] bg-white px-3 text-sm text-[#1C1F1D] focus:border-[#0F5132] focus:outline-none"
-        >
-          <option value="all">جميع المنصات</option>
-          {filterOptions.platforms.map((plat) => (
-            <option key={plat} value={plat}>
-              {plat}
-            </option>
-          ))}
-        </select>
-      </div>
+          <div className="space-y-1.5">
+            <label htmlFor="filter-language" className="block text-xs font-semibold text-[var(--color-ink)]">
+              اللغة
+            </label>
+            <select
+              id="filter-language"
+              value={query.language ?? 'all'}
+              onChange={(e) => onUpdateQuery({ ...query, language: e.target.value, page: 1 }, true)}
+              className="h-10 w-full rounded-lg border border-[var(--color-border)] bg-white px-3 text-sm text-[var(--color-ink)] focus:border-[var(--color-brand)] focus:outline-none"
+            >
+              <option value="all">جميع اللغات</option>
+              {filterOptions.languages.map((lang) => (
+                <option key={lang} value={lang}>
+                  {lang}
+                </option>
+              ))}
+            </select>
+          </div>
 
-      {/* التكلفة */}
-      <div className="space-y-1.5">
-        <label htmlFor="filter-cost" className="block text-xs font-semibold text-[#2D3330]">
-          التكلفة
-        </label>
-        <select
-          id="filter-cost"
-          value={query.cost_type ?? 'all'}
-          onChange={(e) =>
-            onUpdateQuery({ ...query, cost_type: e.target.value as CostType | 'all', page: 1 }, true)
-          }
-          className="h-10 w-full rounded-lg border border-[#D4CFC2] bg-white px-3 text-sm text-[#1C1F1D] focus:border-[#0F5132] focus:outline-none"
-        >
-          {COST_OPTIONS.map((opt) => (
-            <option key={opt.value} value={opt.value}>
-              {opt.label}
-            </option>
-          ))}
-        </select>
-      </div>
+          <div className="space-y-1.5">
+            <label htmlFor="filter-cost" className="block text-xs font-semibold text-[var(--color-ink)]">
+              التكلفة
+            </label>
+            <select
+              id="filter-cost"
+              value={query.cost_type ?? 'all'}
+              onChange={(e) =>
+                onUpdateQuery({ ...query, cost_type: e.target.value as CostType | 'all', page: 1 }, true)
+              }
+              className="h-10 w-full rounded-lg border border-[var(--color-border)] bg-white px-3 text-sm text-[var(--color-ink)] focus:border-[var(--color-brand)] focus:outline-none"
+            >
+              {COST_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+          </div>
 
-      {/* اللغة */}
-      <div className="space-y-1.5">
-        <label htmlFor="filter-language" className="block text-xs font-semibold text-[#2D3330]">
-          لغة المحتوى
-        </label>
-        <select
-          id="filter-language"
-          value={query.language ?? 'all'}
-          onChange={(e) => onUpdateQuery({ ...query, language: e.target.value, page: 1 }, true)}
-          className="h-10 w-full rounded-lg border border-[#D4CFC2] bg-white px-3 text-sm text-[#1C1F1D] focus:border-[#0F5132] focus:outline-none"
-        >
-          <option value="all">جميع اللغات</option>
-          {filterOptions.languages.map((lang) => (
-            <option key={lang} value={lang}>
-              {lang}
-            </option>
-          ))}
-        </select>
-      </div>
+          <div className="space-y-1.5">
+            <label htmlFor="filter-cert" className="block text-xs font-semibold text-[var(--color-ink)]">
+              حالة الشهادة
+            </label>
+            <select
+              id="filter-cert"
+              value={query.certificate_status ?? 'all'}
+              onChange={(e) =>
+                onUpdateQuery(
+                  { ...query, certificate_status: e.target.value as CertificateStatus | 'all', page: 1 },
+                  true
+                )
+              }
+              className="h-10 w-full rounded-lg border border-[var(--color-border)] bg-white px-3 text-sm text-[var(--color-ink)] focus:border-[var(--color-brand)] focus:outline-none"
+            >
+              {CERT_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
 
-      {/* المدة */}
-      <div className="space-y-1.5">
-        <label htmlFor="filter-duration" className="block text-xs font-semibold text-[#2D3330]">
-          المدة وعدد الساعات
-        </label>
-        <select
-          id="filter-duration"
-          value={query.duration ?? 'all'}
-          onChange={(e) =>
-            onUpdateQuery({ ...query, duration: e.target.value as DurationRange, page: 1 }, true)
-          }
-          className="h-10 w-full rounded-lg border border-[#D4CFC2] bg-white px-3 text-sm text-[#1C1F1D] focus:border-[#0F5132] focus:outline-none"
-        >
-          {DURATION_OPTIONS.map((opt) => (
-            <option key={opt.value} value={opt.value}>
-              {opt.label}
-            </option>
-          ))}
-        </select>
-      </div>
+        {/* الفلاتر الإضافية القابلة للطي */}
+        <div className="border-t border-[var(--color-surface-muted)] pt-3">
+          {!forceExpanded && (
+            <button
+              type="button"
+              onClick={() => setAdvancedOpen((prev) => !prev)}
+              aria-expanded={showAdvanced}
+              className="flex min-h-[38px] w-full items-center justify-between rounded-lg bg-[var(--color-canvas)] px-3 py-2 text-xs font-bold text-[var(--color-ink)] hover:bg-[var(--color-surface-muted)]"
+            >
+              <span>
+                كل الفلاتر
+                {advancedActiveCount > 0 && (
+                  <span className="mr-1.5 tabular-nums text-[var(--color-brand)]">
+                    ({advancedActiveCount})
+                  </span>
+                )}
+              </span>
+              {showAdvanced ? (
+                <ChevronUp className="h-4 w-4 text-[var(--color-ink-muted)]" aria-hidden="true" />
+              ) : (
+                <ChevronDown className="h-4 w-4 text-[var(--color-ink-muted)]" aria-hidden="true" />
+              )}
+            </button>
+          )}
 
-      {/* الشهادة */}
-      <div className="space-y-1.5">
-        <label htmlFor="filter-cert" className="block text-xs font-semibold text-[#2D3330]">
-          حالة الشهادة
-        </label>
-        <select
-          id="filter-cert"
-          value={query.certificate_status ?? 'all'}
-          onChange={(e) =>
-            onUpdateQuery(
-              { ...query, certificate_status: e.target.value as CertificateStatus | 'all', page: 1 },
-              true
-            )
-          }
-          className="h-10 w-full rounded-lg border border-[#D4CFC2] bg-white px-3 text-sm text-[#1C1F1D] focus:border-[#0F5132] focus:outline-none"
-        >
-          {CERT_OPTIONS.map((opt) => (
-            <option key={opt.value} value={opt.value}>
-              {opt.label}
-            </option>
-          ))}
-        </select>
-      </div>
+          {showAdvanced && (
+            <div className="mt-4 space-y-4">
+              <div className="space-y-1.5">
+                <label htmlFor="filter-platform" className="block text-xs font-semibold text-[var(--color-ink)]">
+                  المنصة المقدمة
+                </label>
+                <select
+                  id="filter-platform"
+                  value={query.platform ?? 'all'}
+                  onChange={(e) => onUpdateQuery({ ...query, platform: e.target.value, page: 1 }, true)}
+                  className="h-10 w-full rounded-lg border border-[var(--color-border)] bg-white px-3 text-sm text-[var(--color-ink)] focus:border-[var(--color-brand)] focus:outline-none"
+                >
+                  <option value="all">جميع المنصات</option>
+                  {filterOptions.platforms.map((plat) => (
+                    <option key={plat} value={plat}>
+                      {plat}
+                    </option>
+                  ))}
+                </select>
+              </div>
 
-      {/* المستوى */}
-      <div className="space-y-1.5">
-        <label htmlFor="filter-level" className="block text-xs font-semibold text-[#2D3330]">
-          مستوى الدورة
-        </label>
-        <select
-          id="filter-level"
-          value={query.level ?? 'all'}
-          onChange={(e) =>
-            onUpdateQuery({ ...query, level: e.target.value as CourseLevel | 'all', page: 1 }, true)
-          }
-          className="h-10 w-full rounded-lg border border-[#D4CFC2] bg-white px-3 text-sm text-[#1C1F1D] focus:border-[#0F5132] focus:outline-none"
-        >
-          {LEVEL_OPTIONS.map((opt) => (
-            <option key={opt.value} value={opt.value}>
-              {opt.label}
-            </option>
-          ))}
-        </select>
-      </div>
+              <div className="space-y-1.5">
+                <label htmlFor="filter-duration" className="block text-xs font-semibold text-[var(--color-ink)]">
+                  المدة وعدد الساعات
+                </label>
+                <select
+                  id="filter-duration"
+                  value={query.duration ?? 'all'}
+                  onChange={(e) =>
+                    onUpdateQuery({ ...query, duration: e.target.value as DurationRange, page: 1 }, true)
+                  }
+                  className="h-10 w-full rounded-lg border border-[var(--color-border)] bg-white px-3 text-sm text-[var(--color-ink)] focus:border-[var(--color-brand)] focus:outline-none"
+                >
+                  {DURATION_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
 
-      {/* نوع التدريب */}
-      <div className="space-y-1.5">
-        <label htmlFor="filter-type" className="block text-xs font-semibold text-[#2D3330]">
-          نوع التدريب
-        </label>
-        <select
-          id="filter-type"
-          value={query.content_type ?? 'all'}
-          onChange={(e) =>
-            onUpdateQuery(
-              { ...query, content_type: e.target.value as ContentType | 'all', page: 1 },
-              true
-            )
-          }
-          className="h-10 w-full rounded-lg border border-[#D4CFC2] bg-white px-3 text-sm text-[#1C1F1D] focus:border-[#0F5132] focus:outline-none"
-        >
-          {TYPE_OPTIONS.map((opt) => (
-            <option key={opt.value} value={opt.value}>
-              {opt.label}
-            </option>
-          ))}
-        </select>
-      </div>
+              <div className="space-y-1.5">
+                <label htmlFor="filter-level" className="block text-xs font-semibold text-[var(--color-ink)]">
+                  مستوى الدورة
+                </label>
+                <select
+                  id="filter-level"
+                  value={query.level ?? 'all'}
+                  onChange={(e) =>
+                    onUpdateQuery({ ...query, level: e.target.value as CourseLevel | 'all', page: 1 }, true)
+                  }
+                  className="h-10 w-full rounded-lg border border-[var(--color-border)] bg-white px-3 text-sm text-[var(--color-ink)] focus:border-[var(--color-brand)] focus:outline-none"
+                >
+                  {LEVEL_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
 
-      {/* نمط التعلم */}
-      <div className="space-y-1.5">
-        <label htmlFor="filter-mode" className="block text-xs font-semibold text-[#2D3330]">
-          نمط التعلم
-        </label>
-        <select
-          id="filter-mode"
-          value={query.delivery_mode ?? 'all'}
-          onChange={(e) =>
-            onUpdateQuery(
-              { ...query, delivery_mode: e.target.value as DeliveryMode | 'all', page: 1 },
-              true
-            )
-          }
-          className="h-10 w-full rounded-lg border border-[#D4CFC2] bg-white px-3 text-sm text-[#1C1F1D] focus:border-[#0F5132] focus:outline-none"
-        >
-          {MODE_OPTIONS.map((opt) => (
-            <option key={opt.value} value={opt.value}>
-              {opt.label}
-            </option>
-          ))}
-        </select>
+              <div className="space-y-1.5">
+                <label htmlFor="filter-type" className="block text-xs font-semibold text-[var(--color-ink)]">
+                  نوع التدريب
+                </label>
+                <select
+                  id="filter-type"
+                  value={query.content_type ?? 'all'}
+                  onChange={(e) =>
+                    onUpdateQuery(
+                      { ...query, content_type: e.target.value as ContentType | 'all', page: 1 },
+                      true
+                    )
+                  }
+                  className="h-10 w-full rounded-lg border border-[var(--color-border)] bg-white px-3 text-sm text-[var(--color-ink)] focus:border-[var(--color-brand)] focus:outline-none"
+                >
+                  {TYPE_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="space-y-1.5">
+                <label htmlFor="filter-mode" className="block text-xs font-semibold text-[var(--color-ink)]">
+                  نمط التعلم
+                </label>
+                <select
+                  id="filter-mode"
+                  value={query.delivery_mode ?? 'all'}
+                  onChange={(e) =>
+                    onUpdateQuery(
+                      { ...query, delivery_mode: e.target.value as DeliveryMode | 'all', page: 1 },
+                      true
+                    )
+                  }
+                  className="h-10 w-full rounded-lg border border-[var(--color-border)] bg-white px-3 text-sm text-[var(--color-ink)] focus:border-[var(--color-brand)] focus:outline-none"
+                >
+                  {MODE_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+          )}
+        </div>
       </div>
-    </div>
-  );
+    );
+  };
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
       {/* ترويسة البحث */}
-      <div className="space-y-4 border-b border-[#E5E2D9] pb-6">
+      <div className="space-y-4 border-b border-[var(--color-border)] pb-6">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h1 className="font-display text-2xl font-bold text-[#1C1F1D] sm:text-3xl">
-              دليل البحث في الدورات والمسارات التدريبية
+            <h1 className="font-display text-2xl font-bold text-[var(--color-ink)] sm:text-3xl">
+              استكشف الدورات التدريبية
             </h1>
-            <p className="mt-1 text-sm text-[#4B524E]">
-              قارن الفرص التدريبية حسب التخصص واللغة والتكلفة والشهادة دون الحاجة للتسجيل.
+            <p className="mt-1 text-sm text-[var(--color-ink-muted)]">
+              صفّ النتائج حسب التخصص واللغة والتكلفة أو احفظها في المفضلة دون تسجيل حساب.
             </p>
           </div>
           <button
             type="button"
             onClick={handleShareUrl}
-            className="inline-flex min-h-[40px] items-center gap-2 self-start rounded-lg border border-[#DCD8CD] bg-white px-3.5 py-2 text-xs font-semibold text-[#2D3330] whitespace-nowrap transition-colors hover:border-[#0F5132] hover:text-[#0F5132] sm:self-auto"
+            className="inline-flex min-h-[40px] items-center gap-2 self-start rounded-lg border border-[var(--color-border)] bg-white px-3.5 py-2 text-xs font-semibold text-[var(--color-ink)] whitespace-nowrap transition-colors hover:border-[var(--color-brand)] hover:text-[var(--color-brand)] sm:self-auto"
           >
             {copiedLink ? (
               <>
-                <Check className="h-4 w-4 text-[#0F5132]" aria-hidden="true" />
-                <span className="text-[#0F5132]">تم نسخ رابط البحث</span>
+                <Check className="h-4 w-4 text-[var(--color-brand)]" aria-hidden="true" />
+                <span className="text-[var(--color-brand)]">تم نسخ رابط البحث</span>
               </>
             ) : (
               <>
@@ -514,43 +569,42 @@ export const SearchPage: React.FC<SearchPageProps> = ({
         />
       </div>
 
-      {/* الشبكة الرئيسية: فلاتر + نتائج */}
+      {/* الشبكة الرئيسية */}
       <div className="mt-8 grid gap-8 lg:grid-cols-12">
-        {/* الشريط الجانبي للفلاتر على سطح المكتب */}
-        <aside
-          aria-label="خيارات التصفية"
-          className="hidden lg:col-span-3 lg:block"
-        >
-          <div className="sticky top-24 rounded-xl border border-[#E5E2D9] bg-white p-5">
+        <aside aria-label="خيارات التصفية" className="hidden lg:col-span-3 lg:block">
+          <div className="sticky top-24 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5">
             <FilterControls />
           </div>
         </aside>
 
-        {/* عمود النتائج */}
         <div className="space-y-5 lg:col-span-9">
-          {/* شريط الأدوات والفرز */}
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E5E2D9] bg-white px-4 py-3">
+          {/* شريط الأدوات الموحد */}
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-3">
             <div className="flex items-center gap-3">
               <button
                 type="button"
                 onClick={() => setMobileFiltersOpen(true)}
-                className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-[#D4CFC2] bg-[#FAF9F6] px-3 py-2 text-xs font-semibold text-[#1C1F1D] lg:hidden"
+                className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-[var(--color-border)] bg-[var(--color-canvas)] px-3 py-2 text-xs font-semibold text-[var(--color-ink)] lg:hidden"
               >
-                <SlidersHorizontal className="h-4 w-4 text-[#0F5132]" aria-hidden="true" />
+                <SlidersHorizontal className="h-4 w-4 text-[var(--color-brand)]" aria-hidden="true" />
                 <span>الفلاتر</span>
                 {activeFilters.length > 0 && (
-                  <span className="tabular-nums text-[#0F5132]">({activeFilters.length})</span>
+                  <span className="tabular-nums text-[var(--color-brand)]">
+                    ({activeFilters.length})
+                  </span>
                 )}
               </button>
 
-              <p className="text-sm text-[#3C423E]">
+              <p className="text-sm text-[var(--color-ink-muted)]">
                 {loading ? (
                   <span>يجري تحديث النتائج...</span>
                 ) : (
                   <>
                     عدد النتائج:{' '}
-                    <strong className="font-bold text-[#0F5132] tabular-nums">{total}</strong>{' '}
-                    {total === 1 ? 'فرصة تدريبية' : 'فرصة تدريبية'}
+                    <strong className="font-bold text-[var(--color-brand)] tabular-nums">
+                      {total}
+                    </strong>{' '}
+                    فرصة تدريبية
                   </>
                 )}
               </p>
@@ -558,7 +612,7 @@ export const SearchPage: React.FC<SearchPageProps> = ({
 
             <div className="flex flex-wrap items-center gap-3">
               <div className="flex items-center gap-2">
-                <label htmlFor="sort-select" className="text-xs font-medium text-[#5A615D]">
+                <label htmlFor="sort-select" className="text-xs font-medium text-[var(--color-ink-muted)]">
                   الترتيب:
                 </label>
                 <select
@@ -567,10 +621,10 @@ export const SearchPage: React.FC<SearchPageProps> = ({
                   onChange={(e) =>
                     onUpdateQuery({ ...query, sort: e.target.value as SortOption, page: 1 }, true)
                   }
-                  className="h-9 rounded-lg border border-[#D4CFC2] bg-[#FAF9F6] px-2.5 text-xs font-medium text-[#1C1F1D] focus:border-[#0F5132] focus:outline-none"
+                  className="h-9 rounded-lg border border-[var(--color-border)] bg-[var(--color-canvas)] px-2.5 text-xs font-medium text-[var(--color-ink)] focus:border-[var(--color-brand)] focus:outline-none"
                 >
                   <option value="relevance">الأكثر صلة</option>
-                  <option value="newest_verified">الأحدث تحققًا</option>
+                  <option value="newest_verified">الأحدث تحديثًا</option>
                   <option value="shortest">الأقصر مدة</option>
                   <option value="price_asc">التكلفة (الأقل أولاً)</option>
                 </select>
@@ -579,7 +633,7 @@ export const SearchPage: React.FC<SearchPageProps> = ({
               <div
                 role="group"
                 aria-label="طريقة عرض النتائج"
-                className="flex items-center rounded-lg border border-[#D4CFC2] bg-[#FAF9F6] p-0.5"
+                className="flex items-center rounded-lg border border-[var(--color-border)] bg-[var(--color-canvas)] p-0.5"
               >
                 <button
                   type="button"
@@ -588,8 +642,8 @@ export const SearchPage: React.FC<SearchPageProps> = ({
                   aria-label="عرض البطاقات"
                   className={`inline-flex h-8 w-8 items-center justify-center rounded-md transition-colors ${
                     viewMode === 'grid'
-                      ? 'bg-white text-[#0F5132] shadow-xs'
-                      : 'text-[#5A615D] hover:text-[#1C1F1D]'
+                      ? 'bg-white text-[var(--color-brand)] shadow-xs'
+                      : 'text-[var(--color-ink-muted)] hover:text-[var(--color-ink)]'
                   }`}
                 >
                   <LayoutGrid className="h-4 w-4" />
@@ -601,8 +655,8 @@ export const SearchPage: React.FC<SearchPageProps> = ({
                   aria-label="عرض القائمة"
                   className={`inline-flex h-8 w-8 items-center justify-center rounded-md transition-colors ${
                     viewMode === 'list'
-                      ? 'bg-white text-[#0F5132] shadow-xs'
-                      : 'text-[#5A615D] hover:text-[#1C1F1D]'
+                      ? 'bg-white text-[var(--color-brand)] shadow-xs'
+                      : 'text-[var(--color-ink-muted)] hover:text-[var(--color-ink)]'
                   }`}
                 >
                   <List className="h-4 w-4" />
@@ -611,16 +665,16 @@ export const SearchPage: React.FC<SearchPageProps> = ({
             </div>
           </div>
 
-          {/* الفلاتر المختارة حاليًا */}
+          {/* شارات الفلاتر النشطة */}
           {activeFilters.length > 0 && (
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs font-medium text-[#5A615D]">الفلاتر النشطة:</span>
+              <span className="text-xs font-medium text-[var(--color-ink-muted)]">الفلاتر النشطة:</span>
               {activeFilters.map((f) => (
                 <button
                   key={f.key}
                   type="button"
                   onClick={() => handleRemoveSingleFilter(f.key)}
-                  className="inline-flex min-h-[32px] items-center gap-1.5 rounded-lg border border-[#0F5132]/25 bg-[#0F5132]/8 px-2.5 py-1 text-xs font-medium text-[#0F5132] transition-colors hover:bg-[#0F5132]/15"
+                  className="inline-flex min-h-[32px] items-center gap-1.5 rounded-lg border border-[var(--color-brand)]/25 bg-[var(--color-brand-soft)] px-2.5 py-1 text-xs font-medium text-[var(--color-brand)] transition-colors hover:bg-[var(--color-brand)]/15"
                 >
                   <span>{f.label}</span>
                   <X className="h-3.5 w-3.5" aria-hidden="true" />
@@ -629,89 +683,22 @@ export const SearchPage: React.FC<SearchPageProps> = ({
               <button
                 type="button"
                 onClick={handleResetFilters}
-                className="text-xs font-semibold text-[#8B2635] underline underline-offset-4 hover:text-[#661925]"
+                className="text-xs font-semibold text-[var(--color-danger)] underline underline-offset-4"
               >
                 مسح جميع الفلاتر
               </button>
             </div>
           )}
 
-          {/* شريط المقارنة التفاعلي */}
-          {compareCourses.length > 0 && (
-            <section
-              aria-label="أداة مقارنة الدورات"
-              className="flex flex-col gap-3 rounded-xl border border-[#B5892E]/45 bg-[#FFFDF8] p-4 sm:flex-row sm:items-center sm:justify-between"
-            >
-              <div className="min-w-0 flex-1 space-y-2">
-                <div className="flex items-center gap-2 text-xs font-bold text-[#1C1F1D]">
-                  <GitCompareArrows className="h-4 w-4 shrink-0 text-[#0F5132]" aria-hidden="true" />
-                  <span>
-                    المقارنة المحددة (
-                    <span className="tabular-nums text-[#0F5132]">
-                      {compareCourses.length}/2
-                    </span>
-                    )
-                  </span>
-                  {compareCourses.length === 1 && (
-                    <span className="font-normal text-[#5A615D]">
-                      — اختر دورة ثانية من النتائج لبدء المقارنة
-                    </span>
-                  )}
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2">
-                  {compareCourses.map((c) => (
-                    <span
-                      key={c.id}
-                      className="inline-flex max-w-full items-center gap-1.5 rounded-lg border border-[#DCD8CD] bg-white px-2.5 py-1 text-xs font-medium text-[#1C1F1D]"
-                    >
-                      <span className="max-w-[220px] truncate">{c.title}</span>
-                      <button
-                        type="button"
-                        onClick={() => onToggleCompare(c)}
-                        aria-label={`إزالة ${c.title} من المقارنة`}
-                        className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-[#5A615D] hover:bg-[#F3F1EB] hover:text-[#8B2635]"
-                      >
-                        <X className="h-3.5 w-3.5" />
-                      </button>
-                    </span>
-                  ))}
-                </div>
-              </div>
-
-              <div className="flex shrink-0 items-center gap-2">
-                <button
-                  type="button"
-                  onClick={onClearCompare}
-                  className="min-h-[38px] rounded-lg border border-[#DCD8CD] bg-white px-3 py-1.5 text-xs font-medium text-[#5A615D] hover:border-[#8B2635] hover:text-[#8B2635]"
-                >
-                  مسح الاختيار
-                </button>
-                <button
-                  type="button"
-                  onClick={onOpenCompare}
-                  disabled={compareCourses.length < 2}
-                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-[#0F5132] px-4 py-1.5 text-xs font-semibold text-white whitespace-nowrap transition-colors hover:bg-[#0B3D26] disabled:cursor-not-allowed disabled:opacity-45"
-                >
-                  <GitCompareArrows className="h-4 w-4" aria-hidden="true" />
-                  <span>عرض جدول المقارنة</span>
-                </button>
-              </div>
-            </section>
-          )}
 
           {/* حالة التحميل */}
           {loading && (
-            <div
-              role="status"
-              aria-live="polite"
-              className="grid gap-5 md:grid-cols-2"
-            >
+            <div role="status" aria-live="polite" className="grid gap-5 md:grid-cols-2">
               <span className="sr-only">يجري تحميل الدورات التدريبية...</span>
               {[1, 2, 3, 4].map((n) => (
                 <div
                   key={n}
-                  className="h-64 animate-pulse rounded-xl border border-[#E5E2D9] bg-white p-5"
+                  className="h-60 animate-pulse rounded-xl border border-[var(--color-border)] bg-white p-5"
                 />
               ))}
             </div>
@@ -721,17 +708,17 @@ export const SearchPage: React.FC<SearchPageProps> = ({
           {!loading && errorMsg && (
             <div
               role="alert"
-              className="rounded-xl border border-[#8B2635]/30 bg-[#8B2635]/6 p-6 text-center space-y-3"
+              className="rounded-xl border border-[var(--color-danger)]/30 bg-white p-6 text-center space-y-3"
             >
-              <AlertTriangle className="mx-auto h-8 w-8 text-[#8B2635]" aria-hidden="true" />
-              <h2 className="font-display text-lg font-bold text-[#1C1F1D]">
+              <AlertTriangle className="mx-auto h-8 w-8 text-[var(--color-danger)]" aria-hidden="true" />
+              <h2 className="font-display text-lg font-bold text-[var(--color-ink)]">
                 تعذر تحميل البيانات
               </h2>
-              <p className="text-sm text-[#4B524E]">{errorMsg}</p>
+              <p className="text-sm text-[var(--color-ink-muted)]">{errorMsg}</p>
               <button
                 type="button"
                 onClick={fetchResults}
-                className="inline-flex min-h-[40px] items-center justify-center rounded-lg bg-[#0F5132] px-5 py-2 text-xs font-semibold text-white hover:bg-[#0B3D26]"
+                className="inline-flex min-h-[40px] items-center justify-center rounded-lg bg-[var(--color-brand)] px-5 py-2 text-xs font-semibold text-white hover:bg-[var(--color-brand-hover)]"
               >
                 إعادة المحاولة
               </button>
@@ -740,20 +727,22 @@ export const SearchPage: React.FC<SearchPageProps> = ({
 
           {/* حالة عدم وجود نتائج */}
           {!loading && !errorMsg && results.length === 0 && (
-            <div className="rounded-xl border border-[#E5E2D9] bg-white p-8 text-center space-y-4">
-              <SearchX className="mx-auto h-10 w-10 text-[#85621B]" aria-hidden="true" />
+            <div className="rounded-xl border border-[var(--color-border)] bg-white p-8 text-center space-y-4">
+              <SearchX className="mx-auto h-10 w-10 text-[var(--color-accent)]" aria-hidden="true" />
               <div className="space-y-1.5">
-                <h2 className="font-display text-xl font-bold text-[#1C1F1D]">
+                <h2 className="font-display text-xl font-bold text-[var(--color-ink)]">
                   لا توجد نتائج مطابقة لخيارات البحث الحالية
                 </h2>
-                <p className="mx-auto max-w-md text-sm text-[#4B524E]">
+                <p className="mx-auto max-w-md text-sm text-[var(--color-ink-muted)]">
                   جرّب تقليل عدد الفلاتر المطبّقة، أو استخدام كلمات مفتاحية أوسع باللغة العربية أو
                   الإنجليزية.
                 </p>
               </div>
 
               <div className="pt-2">
-                <p className="mb-2 text-xs font-medium text-[#5A615D]">اقتراحات بحث مفيدة:</p>
+                <p className="mb-2 text-xs font-medium text-[var(--color-ink-muted)]">
+                  اقتراحات بحث مفيدة:
+                </p>
                 <div className="flex flex-wrap justify-center gap-2">
                   {['Python', 'إدارة المشاريع', 'تصميم', 'الأمن السيبراني', 'Excel'].map((term) => (
                     <button
@@ -778,7 +767,7 @@ export const SearchPage: React.FC<SearchPageProps> = ({
                           true
                         );
                       }}
-                      className="min-h-[36px] rounded-lg border border-[#DCD8CD] bg-[#FAF9F6] px-3 py-1.5 text-xs font-medium text-[#2D3330] hover:border-[#0F5132] hover:text-[#0F5132]"
+                      className="min-h-[36px] rounded-lg border border-[var(--color-border)] bg-[var(--color-canvas)] px-3 py-1.5 text-xs font-medium text-[var(--color-ink)] hover:border-[var(--color-brand)] hover:text-[var(--color-brand)]"
                     >
                       {term}
                     </button>
@@ -790,7 +779,7 @@ export const SearchPage: React.FC<SearchPageProps> = ({
                 <button
                   type="button"
                   onClick={handleResetFilters}
-                  className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-lg bg-[#0F5132] px-5 py-2 text-xs font-semibold text-white hover:bg-[#0B3D26]"
+                  className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-lg bg-[var(--color-brand)] px-5 py-2 text-xs font-semibold text-white hover:bg-[var(--color-brand-hover)]"
                 >
                   <RotateCcw className="h-4 w-4" aria-hidden="true" />
                   <span>مسح جميع الفلاتر وإظهار كل الدورات</span>
@@ -815,9 +804,8 @@ export const SearchPage: React.FC<SearchPageProps> = ({
                     course={course}
                     viewMode={viewMode}
                     onSelectCourse={onSelectCourse}
-                    isSelectedForCompare={compareCourses.some((c) => c.id === course.id)}
-                    isCompareLimitReached={compareCourses.length >= 2}
-                    onToggleCompare={onToggleCompare}
+                    isFavorite={favoriteIds.includes(course.id)}
+                    onToggleFavorite={onToggleFavorite}
                   />
                 ))}
               </div>
@@ -826,9 +814,9 @@ export const SearchPage: React.FC<SearchPageProps> = ({
               {totalPages > 1 && (
                 <nav
                   aria-label="ترقيم صفحات النتائج"
-                  className="flex flex-wrap items-center justify-between gap-4 border-t border-[#E5E2D9] pt-6"
+                  className="flex flex-wrap items-center justify-between gap-4 border-t border-[var(--color-border)] pt-6"
                 >
-                  <p className="text-xs text-[#5A615D] tabular-nums">
+                  <p className="text-xs text-[var(--color-ink-muted)] tabular-nums">
                     الصفحة {currentPage} من {totalPages}
                   </p>
                   <div className="flex items-center gap-1.5">
@@ -836,7 +824,7 @@ export const SearchPage: React.FC<SearchPageProps> = ({
                       type="button"
                       disabled={currentPage <= 1}
                       onClick={() => onUpdateQuery({ ...query, page: currentPage - 1 })}
-                      className="min-h-[40px] rounded-lg border border-[#D4CFC2] bg-white px-3.5 py-2 text-xs font-medium text-[#1C1F1D] disabled:cursor-not-allowed disabled:opacity-45 hover:border-[#0F5132]"
+                      className="min-h-[40px] rounded-lg border border-[var(--color-border)] bg-white px-3.5 py-2 text-xs font-medium text-[var(--color-ink)] disabled:cursor-not-allowed disabled:opacity-45 hover:border-[var(--color-brand)]"
                     >
                       السابق
                     </button>
@@ -848,8 +836,8 @@ export const SearchPage: React.FC<SearchPageProps> = ({
                         aria-current={pageNum === currentPage ? 'page' : undefined}
                         className={`min-h-[40px] min-w-[40px] rounded-lg border text-xs font-semibold tabular-nums transition-colors ${
                           pageNum === currentPage
-                            ? 'border-[#0F5132] bg-[#0F5132] text-white'
-                            : 'border-[#D4CFC2] bg-white text-[#1C1F1D] hover:border-[#0F5132]'
+                            ? 'border-[var(--color-brand)] bg-[var(--color-brand)] text-white'
+                            : 'border-[var(--color-border)] bg-white text-[var(--color-ink)] hover:border-[var(--color-brand)]'
                         }`}
                       >
                         {pageNum}
@@ -859,7 +847,7 @@ export const SearchPage: React.FC<SearchPageProps> = ({
                       type="button"
                       disabled={currentPage >= totalPages}
                       onClick={() => onUpdateQuery({ ...query, page: currentPage + 1 })}
-                      className="min-h-[40px] rounded-lg border border-[#D4CFC2] bg-white px-3.5 py-2 text-xs font-medium text-[#1C1F1D] disabled:cursor-not-allowed disabled:opacity-45 hover:border-[#0F5132]"
+                      className="min-h-[40px] rounded-lg border border-[var(--color-border)] bg-white px-3.5 py-2 text-xs font-medium text-[var(--color-ink)] disabled:cursor-not-allowed disabled:opacity-45 hover:border-[var(--color-brand)]"
                     >
                       التالي
                     </button>
@@ -877,30 +865,30 @@ export const SearchPage: React.FC<SearchPageProps> = ({
           role="dialog"
           aria-modal="true"
           aria-label="فلاتر البحث"
-          className="fixed inset-0 z-50 flex justify-end bg-black/40 lg:hidden"
+          className="fixed inset-0 z-50 flex justify-end bg-black/45 lg:hidden"
         >
-          <div className="flex h-full w-full max-w-sm flex-col bg-[#FAF9F6] shadow-xl">
-            <div className="flex items-center justify-between border-b border-[#E5E2D9] bg-white px-5 py-4">
-              <span className="font-display text-base font-bold text-[#1C1F1D]">
+          <div className="flex h-full w-full max-w-sm flex-col bg-[var(--color-canvas)] shadow-xl">
+            <div className="flex items-center justify-between border-b border-[var(--color-border)] bg-white px-5 py-4">
+              <span className="font-display text-base font-bold text-[var(--color-ink)]">
                 خيارات التصفية
               </span>
               <button
                 type="button"
                 onClick={() => setMobileFiltersOpen(false)}
                 aria-label="إغلاق نافذة الفلاتر"
-                className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[#DCD8CD] text-[#1C1F1D]"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[var(--color-border)] text-[var(--color-ink)]"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
             <div className="flex-1 overflow-y-auto p-5">
-              <FilterControls />
+              <FilterControls forceExpanded />
             </div>
-            <div className="border-t border-[#E5E2D9] bg-white p-4">
+            <div className="border-t border-[var(--color-border)] bg-white p-4">
               <button
                 type="button"
                 onClick={() => setMobileFiltersOpen(false)}
-                className="min-h-[44px] w-full rounded-lg bg-[#0F5132] px-4 py-2.5 text-sm font-semibold text-white"
+                className="min-h-[44px] w-full rounded-lg bg-[var(--color-brand)] px-4 py-2.5 text-sm font-semibold text-white"
               >
                 عرض النتائج ({total})
               </button>

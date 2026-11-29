@@ -1,58 +1,73 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowLeft, Compass, ExternalLink, FlaskConical, Search, SlidersHorizontal } from 'lucide-react';
+import {
+  AlertTriangle,
+  ArrowLeft,
+  Bookmark,
+  Briefcase,
+  Code2,
+  Compass,
+  Database,
+  ExternalLink,
+  Languages,
+  Layers,
+  Megaphone,
+  Palette,
+  Search,
+  Shield,
+  Zap,
+} from 'lucide-react';
 import { CourseCard } from '../components/CourseCard';
 import { SearchBar } from '../components/SearchBar';
+import { CAREER_TRACKS } from '../data/careerTracks';
 import { courseService, SearchSuggestion } from '../services/courseService';
-import { Course, CourseFilterQuery, DirectoryStats } from '../types/course';
-import { formatArabicDate } from '../utils/arabicLabels';
+import { Course, CourseFilterQuery } from '../types/course';
 
 interface HomePageProps {
   onSearch: (query: CourseFilterQuery) => void;
   onSelectCourse: (courseId: string) => void;
-  onNavigateSources: () => void;
+  onNavigateTracks: () => void;
+  favoriteIds: string[];
+  onToggleFavorite: (courseId: string) => void;
 }
 
 const POPULAR_CATEGORIES = [
-  'البيانات والذكاء الاصطناعي',
-  'البرمجة وتطوير البرمجيات',
-  'إدارة المشاريع والأعمال',
-  'الأمن السيبراني والشبكات',
-  'التصميم وتجربة المستخدم',
-  'التسويق الرقمي',
-  'الهندسة والطاقة',
-  'اللغات والمهارات الأكاديمية',
+  { name: 'البيانات والذكاء الاصطناعي', icon: Database },
+  { name: 'البرمجة وتطوير البرمجيات', icon: Code2 },
+  { name: 'إدارة المشاريع والأعمال', icon: Briefcase },
+  { name: 'الأمن السيبراني والشبكات', icon: Shield },
+  { name: 'التصميم وتجربة المستخدم', icon: Palette },
+  { name: 'التسويق الرقمي', icon: Megaphone },
+  { name: 'الهندسة والطاقة', icon: Zap },
+  { name: 'اللغات والمهارات الأكاديمية', icon: Languages },
 ];
 
 export const HomePage: React.FC<HomePageProps> = ({
   onSearch,
   onSelectCourse,
-  onNavigateSources,
+  onNavigateTracks,
+  favoriteIds,
+  onToggleFavorite,
 }) => {
   const [searchInput, setSearchInput] = useState('');
-  const [stats, setStats] = useState<DirectoryStats | null>(null);
   const [featured, setFeatured] = useState<Course[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+
+  const loadFeatured = async () => {
+    setLoading(true);
+    setLoadError(false);
+    try {
+      const featuredCourses = await courseService.getFeaturedCourses(6);
+      setFeatured(featuredCourses);
+    } catch {
+      setLoadError(true);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
-    let mounted = true;
-    async function load() {
-      try {
-        const [dirStats, featuredCourses] = await Promise.all([
-          courseService.getDirectoryStats(),
-          courseService.getFeaturedCourses(6),
-        ]);
-        if (mounted) {
-          setStats(dirStats);
-          setFeatured(featuredCourses);
-        }
-      } finally {
-        if (mounted) setLoading(false);
-      }
-    }
-    load();
-    return () => {
-      mounted = false;
-    };
+    loadFeatured();
   }, []);
 
   const handleSuggestion = (suggestion: SearchSuggestion) => {
@@ -73,28 +88,27 @@ export const HomePage: React.FC<HomePageProps> = ({
 
   return (
     <div className="space-y-16 sm:space-y-20">
-      {/* القسم الافتتاحي وحقل البحث */}
-      <section className="border-b border-[#E5E2D9] bg-gradient-to-b from-[#F4F2EC] to-[#FAF9F6] pt-10 pb-14 sm:pt-14 sm:pb-16">
+      {/* القسم الافتتاحي الرسمي وحقل البحث */}
+      <section className="border-b border-[#093621] bg-gradient-to-b from-[#0D4A2E] to-[#0A3B24] pt-12 pb-14 text-white sm:pt-16 sm:pb-18">
         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-3xl text-center space-y-6">
-            <p className="text-xs font-semibold tracking-wide text-[#0F5132]">
-              المنصة الدولية للتدريب والتطوير · دليل بحث عربي مستقل للفرص التدريبية
+            <p className="text-xs font-semibold tracking-wide text-[#E5C882]">
+              المنصة الدولية للتدريب والتطوير · دليل عربي شامل للفرص التدريبية
             </p>
 
             <h1
-              className="font-display text-3xl font-extrabold leading-tight text-[#1C1F1D] sm:text-4xl lg:text-5xl"
+              className="font-display text-3xl font-extrabold leading-tight text-white sm:text-4xl lg:text-5xl"
               style={{ textWrap: 'balance' }}
             >
-              اكتشف فرصتك التدريبية التالية
+              اكتشف الدورات التي تناسب أهدافك
             </h1>
 
-            <p className="mx-auto max-w-2xl text-base leading-relaxed text-[#4B524E] sm:text-lg">
-              ابحث وقارن بين الدورات والمسارات والشهادات المهنية المنشورة على منصات تعليمية
-              عالمية وعربية، من حيث التخصص، اللغة، التكلفة، المدة، وحالة الشهادة — مباشرة ومن دون
-              الحاجة لإنشاء حساب.
+            <p className="mx-auto max-w-2xl text-base leading-relaxed text-white/90 sm:text-lg">
+              ابحث في الدورات والمسارات التدريبية عبر المنصات العالمية والعربية حسب التخصص واللغة
+              والتكلفة والشهادة — مباشرة ودون تسجيل حساب.
             </p>
 
-            <div className="pt-2">
+            <div className="pt-2 text-[var(--color-ink)]">
               <SearchBar
                 value={searchInput}
                 onChange={setSearchInput}
@@ -104,214 +118,251 @@ export const HomePage: React.FC<HomePageProps> = ({
               />
             </div>
 
-            {/* أزرار سريعة للتخصصات الأكثر طلبًا */}
-            <div className="pt-2">
-              <p className="mb-2.5 text-xs font-medium text-[#5A615D]">
-                تخصصات سريعة للتصفح المباشر:
-              </p>
-              <div className="flex flex-wrap items-center justify-center gap-2">
-                {POPULAR_CATEGORIES.map((category) => (
-                  <button
-                    key={category}
-                    type="button"
-                    onClick={() => onSearch({ category, page: 1 })}
-                    className="min-h-[36px] rounded-lg border border-[#DCD8CD] bg-white px-3.5 py-1.5 text-xs font-medium text-[#2D3330] whitespace-nowrap transition-colors duration-150 hover:border-[#0F5132] hover:text-[#0F5132]"
-                  >
-                    {category}
-                  </button>
-                ))}
-              </div>
+            <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 pt-1 text-xs text-white/80">
+              <span>أمثلة بحث سريعة:</span>
+              {['Python', 'إدارة المشاريع', 'مجانية بالعربية', 'شهادة مهنية'].map((sample) => (
+                <button
+                  key={sample}
+                  type="button"
+                  onClick={() => onSearch({ q: sample, page: 1 })}
+                  className="underline decoration-[#D4AA4A]/70 underline-offset-4 transition-colors hover:text-[#E5C882]"
+                >
+                  {sample}
+                </button>
+              ))}
             </div>
           </div>
-
-          {/* مؤشرات فعلية محسوبة من قاعدة البيانات */}
-          {stats && (
-            <div className="mt-12 border-t border-[#E2DFD5] pt-8">
-              <div className="grid grid-cols-2 gap-4 sm:grid-cols-4 sm:gap-6">
-                <div className="rounded-xl border border-[#E5E2D9] bg-white p-4">
-                  <p className="text-xs text-[#5A615D]">إجمالي السجلات في الدليل</p>
-                  <p className="mt-1 font-display text-2xl font-bold text-[#0F5132] tabular-nums">
-                    {stats.totalCourses}
-                  </p>
-                  <p className="mt-1 text-[11px] text-[#6B726E] tabular-nums">
-                    منها {stats.verifiedCount} مراجعة/موثقة و{stats.demoCount} تجريبية
-                  </p>
-                </div>
-
-                <div className="rounded-xl border border-[#E5E2D9] bg-white p-4">
-                  <p className="text-xs text-[#5A615D]">المنصات التعليمية المشمولة</p>
-                  <p className="mt-1 font-display text-2xl font-bold text-[#1C1F1D] tabular-nums">
-                    {stats.totalPlatforms}
-                  </p>
-                  <p className="mt-1 text-[11px] text-[#6B726E]">منصات عربية وعالمية</p>
-                </div>
-
-                <div className="rounded-xl border border-[#E5E2D9] bg-white p-4">
-                  <p className="text-xs text-[#5A615D]">التخصصات الرئيسية</p>
-                  <p className="mt-1 font-display text-2xl font-bold text-[#1C1F1D] tabular-nums">
-                    {stats.totalCategories}
-                  </p>
-                  <p className="mt-1 text-[11px] text-[#6B726E]">مجالات تقنية وإدارية وهندسية</p>
-                </div>
-
-                <div className="rounded-xl border border-[#E5E2D9] bg-white p-4">
-                  <p className="text-xs text-[#5A615D]">آخر تحديث للبيانات المرجعية</p>
-                  <p className="mt-1 font-display text-lg font-bold text-[#1C1F1D]">
-                    {formatArabicDate(stats.lastCatalogUpdate)}
-                  </p>
-                  <p className="mt-1 text-[11px] text-[#6B726E]">بيانات محلية قابلة للربط الحي</p>
-                </div>
-              </div>
-            </div>
-          )}
         </div>
       </section>
 
-      {/* قسم الدورات المميزة أو الأحدث */}
+      {/* التخصصات الشائعة بأيقونات موحدة */}
       <section className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-        <div className="flex flex-col gap-4 border-b border-[#E5E2D9] pb-5 sm:flex-row sm:items-end sm:justify-between">
-          <div className="space-y-1.5">
-            <h2 className="font-display text-2xl font-bold text-[#1C1F1D]">
-              نماذج مختارة من الدليل التدريبي
+        <div className="flex flex-col gap-3 border-b border-[var(--color-border)] pb-4 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <h2 className="font-display text-2xl font-bold text-[var(--color-ink)]">
+              تصفح حسب التخصص
             </h2>
-            <p className="text-sm text-[#4B524E]">
-              تشكيلة متنوعة لاختبار مقارنة المنصات العربية والعالمية، مع توضيح حالة التحقق لكل سجل.
+            <p className="mt-1 text-sm text-[var(--color-ink-muted)]">
+              اختر مجالًا مهنيًا للانتقال مباشرة إلى الدورات المصنّفة ضمنه.
             </p>
           </div>
           <button
             type="button"
             onClick={() => onSearch({ page: 1 })}
-            className="inline-flex min-h-[40px] items-center gap-2 self-start rounded-lg border border-[#0F5132] bg-white px-4 py-2 text-xs font-semibold text-[#0F5132] whitespace-nowrap transition-colors hover:bg-[#0F5132] hover:text-white sm:self-auto"
+            className="inline-flex min-h-[38px] items-center gap-1.5 self-start text-xs font-bold text-[var(--color-brand)] hover:underline sm:self-auto"
           >
-            <span>استعرض جميع الدورات</span>
-            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            <span>عرض جميع التخصصات</span>
+            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
         </div>
 
-        {/* توضيح صريح حول البيانات التجريبية */}
-        <div className="mt-5 flex flex-col gap-2 rounded-xl border border-[#B5892E]/35 bg-[#B5892E]/8 p-4 text-xs leading-relaxed text-[#5C4312] sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-start gap-2.5 sm:items-center">
-            <FlaskConical className="mt-0.5 h-4 w-4 shrink-0 text-[#85621B] sm:mt-0" aria-hidden="true" />
-            <p>
-              <strong>تنويه الشفافية:</strong> تشمل القائمة الحالية سجلات تجريبية لأغراض العرض
-              واختبار البحث والفلاتر إلى جانب سجلات موثقة من صفحات عامة، ولا ترتبط المنصة حاليًا
-              بمزامنة حية مع المنصات الأصلية.
+        <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
+          {POPULAR_CATEGORIES.map(({ name, icon: Icon }) => (
+            <button
+              key={name}
+              type="button"
+              onClick={() => onSearch({ category: name, page: 1 })}
+              className="group flex items-center gap-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 text-right transition-all duration-150 hover:-translate-y-0.5 hover:border-[var(--color-brand)]/50 hover:bg-[var(--color-brand-soft)]/45 hover:shadow-xs"
+            >
+              <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[var(--color-brand-soft)] text-[var(--color-brand)] transition-all duration-150 group-hover:scale-105 group-hover:bg-[var(--color-brand)] group-hover:text-white">
+                <Icon className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <span className="text-xs font-bold leading-snug text-[var(--color-ink)] sm:text-sm">
+                {name}
+              </span>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {/* قسم الدورات المختارة */}
+      <section className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+        <div className="flex flex-col gap-4 border-b border-[var(--color-border)] pb-5 sm:flex-row sm:items-end sm:justify-between">
+          <div className="space-y-1">
+            <h2 className="font-display text-2xl font-bold text-[var(--color-ink)]">
+              دورات وبرامج مختارة
+            </h2>
+            <p className="text-sm text-[var(--color-ink-muted)]">
+              اختيارات متنوعة جاهزة للتصفح السريع أو الحفظ في المفضلة.
             </p>
           </div>
           <button
             type="button"
-            onClick={onNavigateSources}
-            className="shrink-0 font-semibold text-[#0F5132] underline underline-offset-4 hover:text-[#0B3D26]"
+            onClick={() => onSearch({ page: 1 })}
+            className="inline-flex min-h-[40px] items-center gap-2 self-start rounded-lg bg-[var(--color-brand)] px-4 py-2 text-xs font-semibold text-white whitespace-nowrap transition-colors hover:bg-[var(--color-brand-hover)] sm:self-auto"
           >
-            تفاصيل مصادر البيانات
+            <span>استكشف كامل الدليل</span>
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
 
-        {loading ? (
+        {loading && (
           <div className="mt-6 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
             {[1, 2, 3, 4, 5, 6].map((idx) => (
               <div
                 key={idx}
-                className="h-72 animate-pulse rounded-xl border border-[#E5E2D9] bg-white p-5"
+                className="h-60 animate-pulse rounded-xl border border-[var(--color-border)] bg-white p-5"
               />
             ))}
           </div>
-        ) : (
+        )}
+
+        {!loading && loadError && (
+          <div
+            role="alert"
+            className="mt-6 rounded-xl border border-[var(--color-danger)]/30 bg-white p-8 text-center space-y-3"
+          >
+            <AlertTriangle className="mx-auto h-8 w-8 text-[var(--color-danger)]" aria-hidden="true" />
+            <p className="text-sm font-semibold text-[var(--color-ink)]">
+              تعذر تحميل الدورات المختارة حاليًا.
+            </p>
+            <button
+              type="button"
+              onClick={loadFeatured}
+              className="inline-flex min-h-[38px] items-center justify-center rounded-lg bg-[var(--color-brand)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--color-brand-hover)]"
+            >
+              إعادة المحاولة
+            </button>
+          </div>
+        )}
+
+        {!loading && !loadError && (
           <div className="mt-6 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
             {featured.map((course) => (
               <CourseCard
                 key={course.id}
                 course={course}
                 onSelectCourse={onSelectCourse}
+                isFavorite={favoriteIds.includes(course.id)}
+                onToggleFavorite={onToggleFavorite}
               />
             ))}
           </div>
         )}
       </section>
 
-      {/* قسم طريقة استخدام المنصة بثلاث خطوات */}
+      {/* المسارات المهنية المقترحة */}
       <section className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-        <div className="rounded-2xl border border-[#E5E2D9] bg-white p-6 sm:p-10">
-          <div className="max-w-2xl space-y-2">
-            <h2 className="font-display text-2xl font-bold text-[#1C1F1D]">
-              كيف تستخدم منصة MDTD؟
+        <div className="flex flex-col gap-4 border-b border-[var(--color-border)] pb-5 sm:flex-row sm:items-end sm:justify-between">
+          <div className="space-y-1">
+            <h2 className="font-display text-2xl font-bold text-[var(--color-ink)]">
+              مسارات مهنية متكاملة
             </h2>
-            <p className="text-sm leading-relaxed text-[#4B524E]">
-              تم تصميم الدليل ليكون نقطة انطلاق واضحة وسريعة للمتعلمين والباحثين عن عمل في العراق
-              والمنطقة العربية، في ثلاث خطوات بسيطة:
-            </p>
-          </div>
-
-          <div className="mt-8 grid gap-6 md:grid-cols-3">
-            <div className="space-y-3 border-t border-[#E5E2D9] pt-5">
-              <div className="flex items-center gap-2.5 text-[#0F5132]">
-                <Search className="h-5 w-5" aria-hidden="true" />
-                <span className="font-display text-sm font-bold tabular-nums">01. ابحث وقارن</span>
-              </div>
-              <h3 className="font-display text-lg font-bold text-[#1C1F1D]">
-                تصفية دقيقة دون قيود
-              </h3>
-              <p className="text-sm leading-relaxed text-[#4B524E]">
-                اكتب المهارة أو اسم الدورة بالعربية أو الإنجليزية، وحدد اللغة والتكلفة والمدة
-                وتوفر الشهادة للوصول إلى الخيارات الملائمة لوضعك.
-              </p>
-            </div>
-
-            <div className="space-y-3 border-t border-[#E5E2D9] pt-5">
-              <div className="flex items-center gap-2.5 text-[#B5892E]">
-                <SlidersHorizontal className="h-5 w-5" aria-hidden="true" />
-                <span className="font-display text-sm font-bold tabular-nums">02. راجع الموثوقية</span>
-              </div>
-              <h3 className="font-display text-lg font-bold text-[#1C1F1D]">
-                تحقق من الشروط والتفاصيل
-              </h3>
-              <p className="text-sm leading-relaxed text-[#4B524E]">
-                اطّلع على مستوى الدورة، نمط التعلم، شروط الشهادة، وتاريخ آخر تحقق من المعلومات
-                مع تمييز واضح بين البيانات الموثقة والتجريبية.
-              </p>
-            </div>
-
-            <div className="space-y-3 border-t border-[#E5E2D9] pt-5">
-              <div className="flex items-center gap-2.5 text-[#0F5132]">
-                <ExternalLink className="h-5 w-5" aria-hidden="true" />
-                <span className="font-display text-sm font-bold tabular-nums">03. انتقل للمصدر</span>
-              </div>
-              <h3 className="font-display text-lg font-bold text-[#1C1F1D]">
-                تسجيل مباشر في المنصة الأصلية
-              </h3>
-              <p className="text-sm leading-relaxed text-[#4B524E]">
-                عند اختيار الدورة المناسبة، نوجّهك مباشرة إلى صفحتها لدى المنصة المقدمة لإتمام
-                التسجيل أو المتابعة وفق شروطها الرسمية.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* دعوة واضحة للبحث دون تسجيل */}
-      <section className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-        <div className="flex flex-col items-start justify-between gap-6 rounded-2xl bg-[#0F5132] px-6 py-8 text-white sm:flex-row sm:items-center sm:px-10">
-          <div className="max-w-2xl space-y-2">
-            <div className="inline-flex items-center gap-2 text-xs font-medium text-[#E5C882]">
-              <Compass className="h-4 w-4" aria-hidden="true" />
-              <span>دخول مفتوح للجميع</span>
-            </div>
-            <h2 className="font-display text-2xl font-bold">
-              ابدأ البحث في الدليل الآن — لا يتطلب الأمر إنشاء حساب
-            </h2>
-            <p className="text-sm leading-relaxed text-white/85">
-              يمكنك استخدام كافة فلاتر التخصص واللغة والتكلفة والشهادة ومشاركة رابط النتائج مباشرة مع
-              زملائك أو طلابك.
+            <p className="text-sm text-[var(--color-ink-muted)]">
+              خطط تعلّم مرتبة تجمع دورات من منصات متعددة للوصول إلى جاهزية مهنية واضحة.
             </p>
           </div>
           <button
             type="button"
-            onClick={() => onSearch({ page: 1 })}
-            className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-lg bg-[#FAF9F6] px-6 py-2.5 text-sm font-bold text-[#0F5132] whitespace-nowrap transition-colors hover:bg-[#EFECE4]"
+            onClick={onNavigateTracks}
+            className="inline-flex min-h-[40px] items-center gap-2 self-start rounded-lg border border-[var(--color-border)] bg-white px-4 py-2 text-xs font-semibold text-[var(--color-ink)] whitespace-nowrap transition-colors hover:border-[var(--color-brand)] hover:text-[var(--color-brand)] sm:self-auto"
           >
-            <span>افتح محرك البحث</span>
+            <span>جميع المسارات ({CAREER_TRACKS.length})</span>
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           </button>
+        </div>
+
+        <div className="mt-6 grid gap-5 md:grid-cols-3">
+          {CAREER_TRACKS.slice(0, 3).map((track, idx) => (
+            <article
+              key={track.id}
+              className="flex flex-col justify-between rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5 transition-all duration-150 hover:border-[var(--color-brand)]/45 hover:shadow-xs"
+            >
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-bold text-[var(--color-accent)] tabular-nums">
+                    مسار {String(idx + 1).padStart(2, '0')}
+                  </span>
+                  <span className="inline-flex items-center gap-1 text-[var(--color-ink-muted)] tabular-nums">
+                    <Layers className="h-3.5 w-3.5 text-[var(--color-brand)]" aria-hidden="true" />
+                    <span>{track.courseIds.length} مراحل</span>
+                  </span>
+                </div>
+                <h3 className="font-display text-lg font-bold text-[var(--color-ink)]">
+                  {track.title}
+                </h3>
+                <p className="line-clamp-2 text-sm leading-relaxed text-[var(--color-ink-muted)]">
+                  {track.subtitle}
+                </p>
+              </div>
+
+              <div className="mt-5 flex items-center justify-between border-t border-[var(--color-surface-muted)] pt-4 text-xs">
+                <span className="text-[var(--color-ink-muted)] tabular-nums">
+                  ~{track.estimatedTotalHours} ساعة · {track.languageSummary}
+                </span>
+                <button
+                  type="button"
+                  onClick={onNavigateTracks}
+                  className="inline-flex items-center gap-1 font-semibold text-[var(--color-brand)] hover:underline"
+                >
+                  <span>عرض المسار</span>
+                  <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              </div>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      {/* نبذة مختصرة عن MDTD وطريقة استخدامه */}
+      <section className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+        <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-6 sm:p-10">
+          <div className="flex flex-col gap-4 border-b border-[var(--color-surface-muted)] pb-6 md:flex-row md:items-center md:justify-between">
+            <div className="max-w-2xl space-y-1.5">
+              <h2 className="font-display text-2xl font-bold text-[var(--color-ink)]">
+                دليل MDTD: ابحث، احفظ، ثم سجّل في المصدر الرسمي
+              </h2>
+              <p className="text-sm leading-relaxed text-[var(--color-ink-muted)]">
+                بوابة مستقلة للوصول السريع إلى الدورات المناسبة دون تسجيل دخول.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => onSearch({ page: 1 })}
+              className="inline-flex min-h-[42px] shrink-0 items-center justify-center gap-2 self-start rounded-lg bg-[var(--color-brand)] px-5 py-2 text-xs font-semibold text-white whitespace-nowrap transition-colors hover:bg-[var(--color-brand-hover)] md:self-auto"
+            >
+              <Compass className="h-4 w-4" aria-hidden="true" />
+              <span>ابدأ البحث الآن</span>
+            </button>
+          </div>
+
+          <div className="mt-6 grid gap-6 md:grid-cols-3">
+            <div className="group flex items-start gap-3">
+              <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[var(--color-brand-soft)] text-[var(--color-brand)] transition-transform group-hover:scale-105">
+                <Search className="h-4 w-4" aria-hidden="true" />
+              </span>
+              <div className="space-y-1">
+                <h3 className="text-sm font-bold text-[var(--color-ink)]">01. البحث والتصفية</h3>
+                <p className="text-xs leading-relaxed text-[var(--color-ink-muted)]">
+                  حدّد التخصص واللغة والتكلفة والشهادة للوصول إلى نتائج دقيقة.
+                </p>
+              </div>
+            </div>
+
+            <div className="group flex items-start gap-3">
+              <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[var(--color-accent-soft)] text-[var(--color-accent)] transition-transform group-hover:scale-105">
+                <Bookmark className="h-4 w-4" aria-hidden="true" />
+              </span>
+              <div className="space-y-1">
+                <h3 className="text-sm font-bold text-[var(--color-ink)]">02. الحفظ في المفضلة</h3>
+                <p className="text-xs leading-relaxed text-[var(--color-ink-muted)]">
+                  احتفظ بالدورات التي تناسبك للرجوع إليها في أي وقت.
+                </p>
+              </div>
+            </div>
+
+            <div className="group flex items-start gap-3">
+              <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[var(--color-brand-soft)] text-[var(--color-brand)] transition-transform group-hover:scale-105">
+                <ExternalLink className="h-4 w-4" aria-hidden="true" />
+              </span>
+              <div className="space-y-1">
+                <h3 className="text-sm font-bold text-[var(--color-ink)]">03. الانتقال للمنصة</h3>
+                <p className="text-xs leading-relaxed text-[var(--color-ink-muted)]">
+                  سجّل مباشرة في صفحة الدورة الرسمية لدى الجهة المقدمة.
+                </p>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
     </div>

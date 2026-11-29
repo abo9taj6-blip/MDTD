@@ -1,288 +1,194 @@
 import React from 'react';
 import {
+  ArrowLeft,
   Award,
-  BarChart2,
+  Bookmark,
   Clock,
   CreditCard,
   Globe,
-  ArrowLeft,
-  AlertCircle,
-  Check,
-  GitCompareArrows,
 } from 'lucide-react';
 import { Course, ViewMode } from '../types/course';
 import {
   formatDurationDisplay,
   getCertificateLabel,
-  getContentTypeLabel,
-  getCostLabel,
-  getLevelLabel,
+  getCostShortLabel,
 } from '../utils/arabicLabels';
-import { VerificationBadge } from './VerificationBadge';
 
 interface CourseCardProps {
   course: Course;
   viewMode?: ViewMode;
   onSelectCourse: (courseId: string) => void;
-  isSelectedForCompare?: boolean;
-  isCompareLimitReached?: boolean;
-  onToggleCompare?: (course: Course) => void;
+  isFavorite?: boolean;
+  onToggleFavorite?: (courseId: string) => void;
 }
 
 export const CourseCard: React.FC<CourseCardProps> = ({
   course,
   viewMode = 'grid',
   onSelectCourse,
-  isSelectedForCompare = false,
-  isCompareLimitReached = false,
-  onToggleCompare,
+  isFavorite = false,
+  onToggleFavorite,
 }) => {
-  const costLabel = getCostLabel(course);
+  const costLabel = getCostShortLabel(course.cost_type);
   const durationLabel = formatDurationDisplay(course);
   const certLabel = getCertificateLabel(course.certificate_status);
-  const levelLabel = getLevelLabel(course.level);
-  const contentTypeLabel = getContentTypeLabel(course.content_type);
-
-  const hasIncompleteData =
-    course.duration_hours === null ||
-    course.level === 'unspecified' ||
-    course.certificate_status === 'unspecified' ||
-    course.cost_type === 'unspecified';
-
-  const showOriginalTitle =
-    course.original_title &&
-    course.original_title.trim() !== course.title.trim();
+  const isFree = course.cost_type === 'free';
 
   if (viewMode === 'list') {
     return (
-      <article className="flex flex-col justify-between gap-4 rounded-xl border border-[#E5E2D9] bg-white p-5 transition-colors duration-150 hover:border-[#0F5132]/40 sm:flex-row sm:items-center">
-        <div className="min-w-0 flex-1 space-y-2.5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-2 text-xs text-[#5A615D]">
-              <span className="font-semibold text-[#0F5132]">{course.platform}</span>
-              <span aria-hidden="true">·</span>
-              <span>{course.category}</span>
-              <span aria-hidden="true">·</span>
-              <span>{contentTypeLabel}</span>
-            </div>
-            <VerificationBadge status={course.verification_status} />
+      <article className="group flex flex-col justify-between gap-4 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5 transition-all duration-150 hover:border-[var(--color-brand)]/45 hover:shadow-xs sm:flex-row sm:items-center">
+        <div className="min-w-0 flex-1 space-y-2">
+          <div className="flex items-center gap-2 text-xs text-[var(--color-ink-muted)]">
+            <span className="font-bold text-[var(--color-brand)]">{course.platform}</span>
+            <span aria-hidden="true">·</span>
+            <span>{course.category}</span>
           </div>
 
-          <div>
-            <h3 className="font-display text-lg font-bold leading-snug text-[#1C1F1D]">
-              <button
-                type="button"
-                onClick={() => onSelectCourse(course.id)}
-                className="text-right hover:text-[#0F5132] transition-colors"
-              >
-                {course.title}
-              </button>
-            </h3>
-            {showOriginalTitle && (
-              <p dir="ltr" className="mt-0.5 truncate text-right text-xs text-[#6B726E]">
-                {course.original_title}
-              </p>
-            )}
-          </div>
+          <h3 className="font-display text-lg font-bold leading-snug text-[var(--color-ink)]">
+            <button
+              type="button"
+              onClick={() => onSelectCourse(course.id)}
+              className="text-right transition-colors group-hover:text-[var(--color-brand)]"
+            >
+              {course.title}
+            </button>
+          </h3>
 
-          <p className="line-clamp-2 text-sm leading-relaxed text-[#4B524E]">
-            {course.short_description}
-          </p>
-
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-1 text-xs text-[#3C423E]">
-            <span className="inline-flex items-center gap-1.5">
-              <CreditCard className="h-3.5 w-3.5 text-[#0F5132]" aria-hidden="true" />
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 pt-1 text-xs text-[var(--color-ink-muted)]">
+            <span
+              className={`inline-flex items-center gap-1.5 font-semibold ${
+                isFree ? 'text-[var(--color-brand)]' : 'text-[var(--color-ink)]'
+              }`}
+            >
+              <CreditCard className="h-3.5 w-3.5 text-[var(--color-brand)]" aria-hidden="true" />
               <span>{costLabel}</span>
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <Globe className="h-3.5 w-3.5 text-[#5A615D]" aria-hidden="true" />
+              <Globe className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{course.language}</span>
             </span>
             <span className="inline-flex items-center gap-1.5 tabular-nums">
-              <Clock className="h-3.5 w-3.5 text-[#5A615D]" aria-hidden="true" />
+              <Clock className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{durationLabel}</span>
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <Award className="h-3.5 w-3.5 text-[#B5892E]" aria-hidden="true" />
+              <Award className="h-3.5 w-3.5 text-[var(--color-accent)]" aria-hidden="true" />
               <span>{certLabel}</span>
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <BarChart2 className="h-3.5 w-3.5 text-[#5A615D]" aria-hidden="true" />
-              <span>المستوى: {levelLabel}</span>
             </span>
           </div>
         </div>
 
-        <div className="flex shrink-0 flex-row items-center justify-between gap-3 border-t border-[#F0EDE6] pt-3 sm:flex-col sm:items-end sm:border-t-0 sm:pt-0">
-          {hasIncompleteData && (
-            <span className="inline-flex items-center gap-1 text-[11px] text-[#7A6228]">
-              <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span>بعض البيانات غير محددة</span>
-            </span>
-          )}
-          <div className="flex flex-wrap items-center gap-2">
-            {onToggleCompare && (
-              <button
-                type="button"
-                onClick={() => onToggleCompare(course)}
-                disabled={!isSelectedForCompare && isCompareLimitReached}
-                aria-pressed={isSelectedForCompare}
-                title={
-                  !isSelectedForCompare && isCompareLimitReached
-                    ? 'يمكنك مقارنة دورتين كحد أقصى في الوقت نفسه'
-                    : undefined
-                }
-                className={`inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold whitespace-nowrap transition-colors duration-150 ${
-                  isSelectedForCompare
-                    ? 'border-[#B5892E] bg-[#B5892E]/12 text-[#6B4E12]'
-                    : 'border-[#DCD8CD] bg-[#FAF9F6] text-[#2D3330] hover:border-[#0F5132] hover:text-[#0F5132] disabled:cursor-not-allowed disabled:opacity-45'
-                }`}
-              >
-                {isSelectedForCompare ? (
-                  <>
-                    <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>في المقارنة</span>
-                  </>
-                ) : (
-                  <>
-                    <GitCompareArrows className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>مقارنة</span>
-                  </>
-                )}
-              </button>
-            )}
+        <div className="flex shrink-0 items-center justify-end gap-2 border-t border-[var(--color-surface-muted)] pt-3 sm:border-t-0 sm:pt-0">
+          {onToggleFavorite && (
             <button
               type="button"
-              onClick={() => onSelectCourse(course.id)}
-              className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg border border-[#0F5132] bg-white px-4 py-2 text-xs font-semibold text-[#0F5132] whitespace-nowrap transition-colors duration-150 hover:bg-[#0F5132] hover:text-white"
+              onClick={() => onToggleFavorite(course.id)}
+              aria-pressed={isFavorite}
+              aria-label={isFavorite ? 'إزالة من المفضلة' : 'حفظ في المفضلة'}
+              title={isFavorite ? 'محفوظة في المفضلة' : 'حفظ في المفضلة'}
+              className={`inline-flex h-10 w-10 items-center justify-center rounded-lg border transition-all duration-150 active:scale-95 ${
+                isFavorite
+                  ? 'border-[var(--color-accent)] bg-[var(--color-accent-soft)] text-[var(--color-accent)]'
+                  : 'border-[var(--color-border)] bg-[var(--color-canvas)] text-[var(--color-ink-muted)] hover:border-[var(--color-brand)] hover:text-[var(--color-brand)]'
+              }`}
             >
-              <span>التفاصيل</span>
-              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+              <Bookmark className={`h-4 w-4 ${isFavorite ? 'fill-current' : ''}`} />
             </button>
-          </div>
+          )}
+
+          <button
+            type="button"
+            onClick={() => onSelectCourse(course.id)}
+            className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg bg-[var(--color-brand)] px-4 text-xs font-semibold text-white whitespace-nowrap transition-colors hover:bg-[var(--color-brand-hover)]"
+          >
+            <span>التفاصيل</span>
+            <ArrowLeft className="h-3.5 w-3.5 transition-transform group-hover:-translate-x-0.5" aria-hidden="true" />
+          </button>
         </div>
       </article>
     );
   }
 
   return (
-    <article className="flex h-full flex-col justify-between rounded-xl border border-[#E5E2D9] bg-white p-5 transition-colors duration-150 hover:border-[#0F5132]/45">
+    <article className="group flex h-full flex-col justify-between rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5 transition-all duration-150 hover:-translate-y-0.5 hover:border-[var(--color-brand)]/45 hover:shadow-sm">
       <div className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-xs font-semibold text-[#0F5132]">{course.platform}</span>
-          <VerificationBadge status={course.verification_status} />
-        </div>
-
-        <div className="flex flex-wrap items-center gap-1.5 text-xs text-[#5A615D]">
-          <span>{course.category}</span>
-          <span aria-hidden="true">·</span>
-          <span>{contentTypeLabel}</span>
-        </div>
-
-        <div>
-          <h3 className="font-display text-lg font-bold leading-snug text-[#1C1F1D]">
+        <div className="flex items-center justify-between gap-2">
+          <span className="truncate text-xs font-bold text-[var(--color-brand)]">
+            {course.platform}
+          </span>
+          {onToggleFavorite && (
             <button
               type="button"
-              onClick={() => onSelectCourse(course.id)}
-              className="text-right hover:text-[#0F5132] transition-colors"
+              onClick={() => onToggleFavorite(course.id)}
+              aria-pressed={isFavorite}
+              aria-label={isFavorite ? 'إزالة من المفضلة' : 'حفظ في المفضلة'}
+              title={isFavorite ? 'محفوظة في المفضلة' : 'حفظ في المفضلة'}
+              className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border transition-all duration-150 active:scale-90 ${
+                isFavorite
+                  ? 'border-[var(--color-accent)] bg-[var(--color-accent-soft)] text-[var(--color-accent)]'
+                  : 'border-transparent bg-[var(--color-canvas)] text-[var(--color-ink-muted)] hover:border-[var(--color-border)] hover:text-[var(--color-brand)]'
+              }`}
             >
-              {course.title}
+              <Bookmark className={`h-4 w-4 ${isFavorite ? 'fill-current' : ''}`} />
             </button>
-          </h3>
-          {showOriginalTitle && (
-            <p dir="ltr" className="mt-1 truncate text-right text-xs text-[#6B726E]">
-              {course.original_title}
-            </p>
           )}
         </div>
 
-        <p className="line-clamp-3 text-sm leading-relaxed text-[#4B524E]">
+        <h3 className="line-clamp-2 min-h-[3.25rem] font-display text-lg font-bold leading-snug text-[var(--color-ink)]">
+          <button
+            type="button"
+            onClick={() => onSelectCourse(course.id)}
+            className="text-right transition-colors group-hover:text-[var(--color-brand)]"
+          >
+            {course.title}
+          </button>
+        </h3>
+
+        <p className="line-clamp-2 min-h-[2.65rem] text-sm leading-relaxed text-[var(--color-ink-muted)]">
           {course.short_description}
         </p>
       </div>
 
-      <div className="mt-5 space-y-4 border-t border-[#F0EDE6] pt-4">
-        <dl className="grid grid-cols-2 gap-x-3 gap-y-2.5 text-xs text-[#3C423E]">
-          <div className="col-span-2 flex items-center gap-1.5">
-            <CreditCard className="h-3.5 w-3.5 shrink-0 text-[#0F5132]" aria-hidden="true" />
-            <dt className="sr-only">التكلفة</dt>
-            <dd className="font-medium text-[#1C1F1D]">{costLabel}</dd>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <Globe className="h-3.5 w-3.5 shrink-0 text-[#5A615D]" aria-hidden="true" />
-            <dt className="sr-only">اللغة</dt>
-            <dd className="truncate">{course.language}</dd>
-          </div>
-          <div className="flex items-center gap-1.5 tabular-nums">
-            <Clock className="h-3.5 w-3.5 shrink-0 text-[#5A615D]" aria-hidden="true" />
-            <dt className="sr-only">المدة</dt>
-            <dd className="truncate">{durationLabel}</dd>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <Award className="h-3.5 w-3.5 shrink-0 text-[#B5892E]" aria-hidden="true" />
-            <dt className="sr-only">الشهادة</dt>
-            <dd className="truncate">{certLabel}</dd>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <BarChart2 className="h-3.5 w-3.5 shrink-0 text-[#5A615D]" aria-hidden="true" />
-            <dt className="sr-only">المستوى</dt>
-            <dd className="truncate">{levelLabel}</dd>
-          </div>
-        </dl>
+      <div className="mt-5 space-y-4 border-t border-[var(--color-surface-muted)] pt-4">
+        <div className="grid grid-cols-2 gap-2.5 text-xs text-[var(--color-ink-muted)]">
+          <span
+            className={`inline-flex items-center gap-1.5 font-semibold ${
+              isFree ? 'text-[var(--color-brand)]' : 'text-[var(--color-ink)]'
+            }`}
+          >
+            <CreditCard className="h-3.5 w-3.5 shrink-0 text-[var(--color-brand)]" aria-hidden="true" />
+            <span className="truncate">{costLabel}</span>
+          </span>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-          {hasIncompleteData ? (
-            <span className="inline-flex items-center gap-1 text-[11px] text-[#7A6228]">
-              <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span>بيانات غير مكتملة</span>
-            </span>
-          ) : (
-            <span className="text-[11px] text-[#6B726E]">
-              {course.is_demo ? 'سجل عرض تجريبي' : 'مصدر موثق'}
-            </span>
-          )}
+          <span className="inline-flex items-center gap-1.5">
+            <Globe className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span className="truncate">{course.language}</span>
+          </span>
 
-          <div className="flex items-center gap-2">
-            {onToggleCompare && (
-              <button
-                type="button"
-                onClick={() => onToggleCompare(course)}
-                disabled={!isSelectedForCompare && isCompareLimitReached}
-                aria-pressed={isSelectedForCompare}
-                title={
-                  !isSelectedForCompare && isCompareLimitReached
-                    ? 'يمكنك مقارنة دورتين كحد أقصى في الوقت نفسه'
-                    : undefined
-                }
-                className={`inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold whitespace-nowrap transition-colors duration-150 ${
-                  isSelectedForCompare
-                    ? 'border-[#B5892E] bg-[#B5892E]/12 text-[#6B4E12]'
-                    : 'border-[#DCD8CD] bg-[#FAF9F6] text-[#2D3330] hover:border-[#0F5132] hover:text-[#0F5132] disabled:cursor-not-allowed disabled:opacity-45'
-                }`}
-              >
-                {isSelectedForCompare ? (
-                  <>
-                    <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>في المقارنة</span>
-                  </>
-                ) : (
-                  <>
-                    <GitCompareArrows className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>مقارنة</span>
-                  </>
-                )}
-              </button>
-            )}
+          <span className="inline-flex items-center gap-1.5 tabular-nums">
+            <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span className="truncate">{durationLabel}</span>
+          </span>
 
-            <button
-              type="button"
-              onClick={() => onSelectCourse(course.id)}
-              className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg border border-[#0F5132] bg-white px-4 py-2 text-xs font-semibold text-[#0F5132] whitespace-nowrap transition-colors duration-150 hover:bg-[#0F5132] hover:text-white"
-            >
-              <span>التفاصيل</span>
-              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
-          </div>
+          <span className="inline-flex items-center gap-1.5">
+            <Award className="h-3.5 w-3.5 shrink-0 text-[var(--color-accent)]" aria-hidden="true" />
+            <span className="truncate">{certLabel}</span>
+          </span>
+        </div>
+
+        <div className="flex items-center justify-between gap-2 pt-0.5">
+          <span className="truncate text-[11px] font-medium text-[var(--color-ink-muted)]">
+            {course.category}
+          </span>
+
+          <button
+            type="button"
+            onClick={() => onSelectCourse(course.id)}
+            className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-[var(--color-brand)] px-4 text-xs font-semibold text-white whitespace-nowrap transition-colors hover:bg-[var(--color-brand-hover)]"
+          >
+            <span>التفاصيل</span>
+            <ArrowLeft className="h-3.5 w-3.5 transition-transform group-hover:-translate-x-0.5" aria-hidden="true" />
+          </button>
         </div>
       </div>
     </article>

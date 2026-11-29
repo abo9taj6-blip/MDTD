@@ -1,21 +1,24 @@
 import { useCallback, useEffect, useState } from 'react';
-import { CompareModal } from './components/CompareModal';
 import { Footer } from './components/Footer';
 import { Header } from './components/Header';
 import { AboutPage } from './pages/AboutPage';
 import { CourseDetailPage } from './pages/CourseDetailPage';
+import { FavoritesPage } from './pages/FavoritesPage';
 import { HomePage } from './pages/HomePage';
 import { LegalPage } from './pages/LegalPage';
 import { SearchPage } from './pages/SearchPage';
 import { SourcesPage } from './pages/SourcesPage';
 import { SuggestPage } from './pages/SuggestPage';
-import { Course, CourseFilterQuery, ViewMode } from './types/course';
+import { TracksPage } from './pages/TracksPage';
+import { CourseFilterQuery, ViewMode } from './types/course';
 import {
   AppPage,
   buildSearchString,
   parseRouteFromLocation,
   RouteState,
 } from './utils/urlRouting';
+
+const FAVORITES_STORAGE_KEY = 'mdtd_favorite_ids';
 
 export default function App() {
   const [route, setRoute] = useState<RouteState>(() => parseRouteFromLocation());
@@ -26,29 +29,42 @@ export default function App() {
     const initial = parseRouteFromLocation();
     return { query: initial.query, viewMode: initial.viewMode };
   });
-  const [compareCourses, setCompareCourses] = useState<Course[]>([]);
-  const [compareModalOpen, setCompareModalOpen] = useState(false);
-
-  const handleToggleCompare = useCallback((course: Course) => {
-    setCompareCourses((prev) => {
-      const exists = prev.some((c) => c.id === course.id);
-      if (exists) {
-        const next = prev.filter((c) => c.id !== course.id);
-        if (next.length < 2) {
-          setCompareModalOpen(false);
+  const [favoriteIds, setFavoriteIds] = useState<string[]>(() => {
+    try {
+      const stored = window.localStorage.getItem(FAVORITES_STORAGE_KEY);
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        if (Array.isArray(parsed)) {
+          return parsed.filter((x): x is string => typeof x === 'string');
         }
-        return next;
       }
-      if (prev.length >= 2) {
-        return prev;
+    } catch {
+      // تجاهل أخطاء التخزين المحلي
+    }
+    return [];
+  });
+
+  const handleToggleFavorite = useCallback((courseId: string) => {
+    setFavoriteIds((prev) => {
+      const next = prev.includes(courseId)
+        ? prev.filter((id) => id !== courseId)
+        : [courseId, ...prev];
+      try {
+        window.localStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // تجاهل أخطاء التخزين المحلي
       }
-      return [...prev, course];
+      return next;
     });
   }, []);
 
-  const handleClearCompare = useCallback(() => {
-    setCompareCourses([]);
-    setCompareModalOpen(false);
+  const handleClearFavorites = useCallback(() => {
+    setFavoriteIds([]);
+    try {
+      window.localStorage.removeItem(FAVORITES_STORAGE_KEY);
+    } catch {
+      // تجاهل أخطاء التخزين المحلي
+    }
   }, []);
 
   const commitRoute = useCallback((next: RouteState, replace = false) => {
@@ -141,22 +157,31 @@ export default function App() {
   };
 
   return (
-    <div dir="rtl" className="flex min-h-screen flex-col bg-[#FAF9F6] text-[#1C1F1D]">
+    <div
+      dir="rtl"
+      className="flex min-h-screen flex-col bg-[var(--color-canvas)] text-[var(--color-ink)]"
+    >
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:right-3 focus:z-50 focus:rounded-lg focus:bg-[#0F5132] focus:px-4 focus:py-2 focus:text-xs focus:font-semibold focus:text-white"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:right-3 focus:z-50 focus:rounded-lg focus:bg-[var(--color-brand)] focus:px-4 focus:py-2 focus:text-xs focus:font-semibold focus:text-white"
       >
         تخطي إلى المحتوى الرئيسي
       </a>
 
-      <Header currentPage={route.page} onNavigate={navigateToPage} />
+      <Header
+        currentPage={route.page}
+        favoritesCount={favoriteIds.length}
+        onNavigate={navigateToPage}
+      />
 
       <main id="main-content" className="flex-1">
         {route.page === 'home' && (
           <HomePage
             onSearch={handleSearchFromHome}
             onSelectCourse={handleSelectCourse}
-            onNavigateSources={() => navigateToPage('sources')}
+            onNavigateTracks={() => navigateToPage('tracks')}
+            favoriteIds={favoriteIds}
+            onToggleFavorite={handleToggleFavorite}
           />
         )}
 
@@ -167,10 +192,25 @@ export default function App() {
             onUpdateQuery={handleUpdateSearchQuery}
             onChangeViewMode={handleChangeViewMode}
             onSelectCourse={handleSelectCourse}
-            compareCourses={compareCourses}
-            onToggleCompare={handleToggleCompare}
-            onClearCompare={handleClearCompare}
-            onOpenCompare={() => setCompareModalOpen(true)}
+            favoriteIds={favoriteIds}
+            onToggleFavorite={handleToggleFavorite}
+          />
+        )}
+
+        {route.page === 'tracks' && (
+          <TracksPage
+            onSelectCourse={handleSelectCourse}
+            onExploreCategory={() => navigateToPage('search')}
+          />
+        )}
+
+        {route.page === 'favorites' && (
+          <FavoritesPage
+            favoriteIds={favoriteIds}
+            onSelectCourse={handleSelectCourse}
+            onToggleFavorite={handleToggleFavorite}
+            onClearFavorites={handleClearFavorites}
+            onExplore={() => navigateToPage('search')}
           />
         )}
 
@@ -180,6 +220,8 @@ export default function App() {
             onBackToSearch={() => navigateToPage('search')}
             onSelectCourse={handleSelectCourse}
             onSuggestCorrection={handleSuggestCorrection}
+            favoriteIds={favoriteIds}
+            onToggleFavorite={handleToggleFavorite}
           />
         )}
 
@@ -195,18 +237,6 @@ export default function App() {
       </main>
 
       <Footer onNavigate={navigateToPage} />
-
-      {compareModalOpen && compareCourses.length === 2 && (
-        <CompareModal
-          courses={[compareCourses[0], compareCourses[1]]}
-          onClose={() => setCompareModalOpen(false)}
-          onSelectCourse={handleSelectCourse}
-          onRemoveCourse={(courseId) => {
-            setCompareCourses((prev) => prev.filter((c) => c.id !== courseId));
-            setCompareModalOpen(false);
-          }}
-        />
-      )}
     </div>
   );
 }
