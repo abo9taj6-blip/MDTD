@@ -1,0 +1,6 @@
+{
+  "name": "MDTD — المنصة الدولية للتدريب والتطوير",
+  "description": "دليل ومحرك بحث عربي للدورات والمسارات التدريبية على المنصات العالمية والعربية للمتعلمين في العراق والمنطقة العربية.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
