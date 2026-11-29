@@ -83,7 +83,7 @@ export const CourseDetailPage: React.FC<CourseDetailPageProps> = ({
   if (loading) {
     return (
       <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6 lg:px-8">
-        <div className="h-96 animate-pulse rounded-2xl border border-[var(--color-border)] bg-white p-8" />
+        <div className="h-96 animate-pulse rounded-[20px] border border-[var(--color-border)] bg-white p-8" />
       </div>
     );
   }
@@ -91,8 +91,10 @@ export const CourseDetailPage: React.FC<CourseDetailPageProps> = ({
   if (!course) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-16 text-center sm:px-6 lg:px-8">
-        <div className="rounded-2xl border border-[var(--color-border)] bg-white p-10 space-y-4">
-          <AlertCircle className="mx-auto h-10 w-10 text-[var(--color-danger)]" aria-hidden="true" />
+        <div className="rounded-[20px] border border-[var(--color-border)] bg-white p-10 space-y-4">
+          <div className="mx-auto inline-flex h-12 w-12 items-center justify-center rounded-xl bg-[var(--color-danger)]/10 text-[var(--color-danger)]">
+            <AlertCircle className="h-6 w-6" strokeWidth={1.75} aria-hidden="true" />
+          </div>
           <h1 className="font-display text-2xl font-bold text-[var(--color-ink)]">
             لم يتم العثور على الدورة المطلوبة
           </h1>
@@ -102,10 +104,10 @@ export const CourseDetailPage: React.FC<CourseDetailPageProps> = ({
           <button
             type="button"
             onClick={onBackToSearch}
-            className="inline-flex min-h-[42px] items-center gap-2 rounded-lg bg-[var(--color-brand)] px-5 py-2 text-xs font-semibold text-white hover:bg-[var(--color-brand-hover)]"
+            className="inline-flex h-11 items-center gap-2 rounded-[10px] bg-[var(--color-brand)] px-6 text-sm font-semibold text-white transition-colors duration-200 hover:bg-[var(--color-brand-hover)]"
           >
-            <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            <span>العودة إلى دليل الدورات</span>
+            <ArrowRight className="h-[18px] w-[18px]" strokeWidth={1.75} aria-hidden="true" />
+            <span>العودة إلى الدليل</span>
           </button>
         </div>
       </div>
@@ -151,18 +153,22 @@ export const CourseDetailPage: React.FC<CourseDetailPageProps> = ({
         <button
           type="button"
           onClick={onBackToSearch}
-          className="group inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-[var(--color-border)] bg-white px-3.5 py-2 text-xs font-semibold text-[var(--color-ink)] transition-colors hover:border-[var(--color-brand)] hover:text-[var(--color-brand)]"
+          className="group inline-flex h-10 items-center gap-2 rounded-[10px] border border-[var(--color-border)] bg-white px-4 text-xs font-semibold text-[var(--color-ink)] transition-colors duration-200 hover:border-[var(--color-brand)]/50 hover:text-[var(--color-brand)]"
         >
-          <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+          <ArrowRight
+            className="h-[18px] w-[18px] transition-transform duration-200 group-hover:translate-x-0.5"
+            strokeWidth={1.75}
+            aria-hidden="true"
+          />
           <span>العودة إلى الدليل</span>
         </button>
 
         <button
           type="button"
           onClick={() => onSuggestCorrection(course.id)}
-          className="inline-flex min-h-[40px] items-center gap-1.5 text-xs font-medium text-[var(--color-ink-muted)] transition-colors hover:text-[var(--color-danger)]"
+          className="inline-flex h-10 items-center gap-1.5 rounded-[10px] border border-[var(--color-border)] bg-white px-3.5 text-xs font-medium text-[var(--color-ink-muted)] transition-colors duration-200 hover:border-[var(--color-danger)]/40 hover:text-[var(--color-danger)]"
         >
-          <Flag className="h-3.5 w-3.5" aria-hidden="true" />
+          <Flag className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
           <span>تصحيح معلومة</span>
         </button>
       </div>
@@ -171,7 +177,7 @@ export const CourseDetailPage: React.FC<CourseDetailPageProps> = ({
       <div className="grid gap-8 lg:grid-cols-12">
         {/* العمود الأساسي */}
         <div className="space-y-6 lg:col-span-8">
-          <section className="rounded-2xl border border-[var(--color-border)] bg-white p-6 sm:p-8 space-y-6">
+          <section className="rounded-[20px] border border-[var(--color-border)] bg-white p-6 sm:p-8 space-y-6">
             <div className="flex flex-wrap items-center gap-2 text-sm text-[var(--color-ink-muted)]">
               <span className="font-bold text-[var(--color-brand)]">{course.platform}</span>
               <span aria-hidden="true">·</span>
@@ -196,28 +202,33 @@ export const CourseDetailPage: React.FC<CourseDetailPageProps> = ({
                   {course.original_title}
                 </p>
               )}
+              {course.short_description && (
+                <p className="pt-1 text-sm leading-relaxed text-[var(--color-ink-muted)]">
+                  {course.short_description}
+                </p>
+              )}
             </div>
 
-            {/* بطاقات المواصفات البصرية السريعة */}
+            {/* بطاقات المواصفات السريعة */}
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               {highlightSpecs.map(({ label, value, icon: Icon, accent }) => (
                 <div
                   key={label}
-                  className="group rounded-xl border border-[var(--color-border)] bg-[var(--color-canvas)] p-3.5 transition-colors hover:border-[var(--color-brand)]/40"
+                  className="group rounded-2xl border border-[var(--color-border)] bg-[var(--color-canvas)] p-3.5 transition-colors duration-200 hover:border-[var(--color-brand)]/40"
                 >
                   <div className="flex items-center gap-2 text-xs text-[var(--color-ink-muted)]">
                     <span
-                      className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition-transform duration-150 group-hover:scale-105 ${
+                      className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-colors duration-200 ${
                         accent
                           ? 'bg-[var(--color-accent-soft)] text-[var(--color-accent)]'
-                          : 'bg-[var(--color-brand-soft)] text-[var(--color-brand)]'
+                          : 'bg-[var(--color-brand-soft)] text-[var(--color-brand)] group-hover:bg-[var(--color-brand)] group-hover:text-white'
                       }`}
                     >
-                      <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                      <Icon className="h-[18px] w-[18px]" strokeWidth={1.75} aria-hidden="true" />
                     </span>
                     <span>{label}</span>
                   </div>
-                  <p className="mt-2 text-xs font-bold leading-snug text-[var(--color-ink)] tabular-nums">
+                  <p className="mt-2.5 text-xs font-bold leading-snug text-[var(--color-ink)] tabular-nums">
                     {value}
                   </p>
                 </div>
@@ -254,10 +265,10 @@ export const CourseDetailPage: React.FC<CourseDetailPageProps> = ({
               </div>
             )}
 
-            {/* معلومات إضافية موجزة */}
+            {/* معلومات إضافية مدمجة */}
             <div className="grid gap-3 border-t border-[var(--color-surface-muted)] pt-5 text-xs sm:grid-cols-3">
               <div className="flex items-center gap-2 text-[var(--color-ink-muted)]">
-                <Layers className="h-4 w-4 shrink-0 text-[var(--color-brand)]" aria-hidden="true" />
+                <Layers className="h-4 w-4 shrink-0 text-[var(--color-brand)]" strokeWidth={1.75} aria-hidden="true" />
                 <span>
                   {getContentTypeLabel(course.content_type)} · {getDeliveryModeLabel(course.delivery_mode)}
                 </span>
@@ -265,14 +276,14 @@ export const CourseDetailPage: React.FC<CourseDetailPageProps> = ({
 
               {course.level !== 'unspecified' && (
                 <div className="flex items-center gap-2 text-[var(--color-ink-muted)]">
-                  <BarChart2 className="h-4 w-4 shrink-0 text-[var(--color-brand)]" aria-hidden="true" />
+                  <BarChart2 className="h-4 w-4 shrink-0 text-[var(--color-brand)]" strokeWidth={1.75} aria-hidden="true" />
                   <span>المستوى: {getLevelLabel(course.level)}</span>
                 </div>
               )}
 
               {course.subtitles_languages.length > 0 && (
                 <div className="flex items-center gap-2 text-[var(--color-ink-muted)]">
-                  <Subtitles className="h-4 w-4 shrink-0 text-[var(--color-brand)]" aria-hidden="true" />
+                  <Subtitles className="h-4 w-4 shrink-0 text-[var(--color-brand)]" strokeWidth={1.75} aria-hidden="true" />
                   <span className="truncate">الترجمة: {course.subtitles_languages.join('، ')}</span>
                 </div>
               )}
@@ -293,7 +304,7 @@ export const CourseDetailPage: React.FC<CourseDetailPageProps> = ({
 
         {/* العمود الجانبي */}
         <aside className="space-y-5 lg:col-span-4">
-          <div className="sticky top-24 rounded-2xl border border-[var(--color-border)] bg-white p-6 space-y-4">
+          <div className="sticky top-24 rounded-[20px] border border-[var(--color-border)] bg-white p-6 space-y-4">
             <div className="space-y-1">
               <p className="text-xs font-medium text-[var(--color-ink-muted)]">المنصة المقدمة</p>
               <p className="font-display text-xl font-bold text-[var(--color-ink)]">
@@ -305,40 +316,50 @@ export const CourseDetailPage: React.FC<CourseDetailPageProps> = ({
               href={course.course_url}
               target="_blank"
               rel="noopener noreferrer"
-              className="group flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-[var(--color-brand)] px-5 py-3 text-sm font-bold text-white transition-colors duration-150 hover:bg-[var(--color-brand-hover)]"
+              className="group flex h-12 w-full items-center justify-center gap-2 rounded-[10px] bg-[var(--color-brand)] px-5 text-sm font-bold text-white transition-colors duration-200 hover:bg-[var(--color-brand-hover)] active:scale-[0.99]"
             >
               <span>انتقل إلى الدورة</span>
-              <ExternalLink className="h-4 w-4 transition-transform group-hover:-translate-x-0.5" aria-hidden="true" />
+              <ExternalLink
+                className="h-[18px] w-[18px] transition-transform duration-200 group-hover:-translate-x-0.5"
+                strokeWidth={1.75}
+                aria-hidden="true"
+              />
             </a>
 
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-2 gap-2.5">
               <button
                 type="button"
                 onClick={() => onToggleFavorite(course.id)}
                 aria-pressed={isFav}
-                className={`flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition-all duration-150 active:scale-95 ${
+                className={`flex h-10 items-center justify-center gap-1.5 rounded-[10px] border px-3 text-xs font-semibold transition-colors duration-200 ${
                   isFav
-                    ? 'border-[var(--color-accent)] bg-[var(--color-accent-soft)] text-[var(--color-accent)]'
-                    : 'border-[var(--color-border)] bg-[var(--color-canvas)] text-[var(--color-ink)] hover:border-[var(--color-brand)] hover:text-[var(--color-brand)]'
+                    ? 'border-[var(--color-accent)]/50 bg-[var(--color-accent-soft)] text-[var(--color-accent)]'
+                    : 'border-[var(--color-border)] bg-white text-[var(--color-ink)] hover:border-[var(--color-brand)]/50 hover:text-[var(--color-brand)]'
                 }`}
               >
-                <Bookmark className={`h-3.5 w-3.5 ${isFav ? 'fill-current' : ''}`} aria-hidden="true" />
+                <Bookmark
+                  className={`h-[18px] w-[18px] transition-transform duration-200 ${
+                    isFav ? 'scale-110 fill-current' : 'scale-100'
+                  }`}
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                />
                 <span>{isFav ? 'في المفضلة' : 'حفظ'}</span>
               </button>
 
               <button
                 type="button"
                 onClick={handleCopyCourseLink}
-                className="flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-canvas)] px-3 py-2 text-xs font-semibold text-[var(--color-ink)] transition-all duration-150 active:scale-95 hover:border-[var(--color-brand)] hover:text-[var(--color-brand)]"
+                className="flex h-10 items-center justify-center gap-1.5 rounded-[10px] border border-[var(--color-border)] bg-white px-3 text-xs font-semibold text-[var(--color-ink)] transition-colors duration-200 hover:border-[var(--color-brand)]/50 hover:text-[var(--color-brand)]"
               >
                 {copiedLink ? (
                   <>
-                    <Check className="h-3.5 w-3.5 text-[var(--color-brand)]" aria-hidden="true" />
+                    <Check className="h-[18px] w-[18px] text-[var(--color-brand)]" strokeWidth={1.75} aria-hidden="true" />
                     <span className="text-[var(--color-brand)]">تم النسخ</span>
                   </>
                 ) : (
                   <>
-                    <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    <Share2 className="h-[18px] w-[18px]" strokeWidth={1.75} aria-hidden="true" />
                     <span>مشاركة</span>
                   </>
                 )}
@@ -349,14 +370,14 @@ export const CourseDetailPage: React.FC<CourseDetailPageProps> = ({
               href={course.platform_url}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex min-h-[40px] w-full items-center justify-center gap-2 rounded-xl border border-[var(--color-border)] bg-white px-4 py-2 text-xs font-semibold text-[var(--color-ink-muted)] transition-colors hover:border-[var(--color-brand)] hover:text-[var(--color-brand)]"
+              className="flex h-10 w-full items-center justify-center gap-2 rounded-[10px] border border-[var(--color-border)] bg-white px-4 text-xs font-semibold text-[var(--color-ink-muted)] transition-colors duration-200 hover:border-[var(--color-brand)]/50 hover:text-[var(--color-brand)]"
             >
               <span>الموقع الرسمي للمنصة</span>
-              <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+              <ExternalLink className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
             </a>
 
             <div className="flex items-start gap-2 border-t border-[var(--color-surface-muted)] pt-4 text-xs leading-relaxed text-[var(--color-ink-muted)]">
-              <Info className="mt-0.5 h-4 w-4 shrink-0 text-[var(--color-accent)]" aria-hidden="true" />
+              <Info className="mt-0.5 h-4 w-4 shrink-0 text-[var(--color-accent)]" strokeWidth={1.75} aria-hidden="true" />
               <p>
                 التسجيل والشهادة والسعر تخضع لشروط المنصة الأصلية.
               </p>

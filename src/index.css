@@ -14,9 +14,14 @@
   --color-surface: #FFFFFF;
   --color-surface-muted: #F2F0E9;
   --color-ink: #171A18;
-  --color-ink-muted: #4E5551;
-  --color-border: #E3E0D6;
+  --color-ink-muted: #525955;
+  --color-border: #E5E2D9;
   --color-danger: #8B2635;
+
+  --radius-control: 10px;
+  --radius-icon: 12px;
+  --radius-card: 16px;
+  --radius-panel: 22px;
 }
 
 @layer base {

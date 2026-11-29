@@ -32,34 +32,34 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                 <button
                   type="button"
                   onClick={() => onNavigate('search')}
-                  className="hover:text-[var(--color-brand)] transition-colors"
+                  className="transition-colors duration-150 hover:text-[var(--color-brand)]"
                 >
-                  استكشف الدورات
+                  اكتشف الدورات
                 </button>
               </li>
               <li>
                 <button
                   type="button"
                   onClick={() => onNavigate('tracks')}
-                  className="hover:text-[var(--color-brand)] transition-colors"
+                  className="transition-colors duration-150 hover:text-[var(--color-brand)]"
                 >
-                  المسارات المهنية
+                  مسارات مهنية
                 </button>
               </li>
               <li>
                 <button
                   type="button"
                   onClick={() => onNavigate('favorites')}
-                  className="hover:text-[var(--color-brand)] transition-colors"
+                  className="transition-colors duration-150 hover:text-[var(--color-brand)]"
                 >
-                  المفضلة المحفوظة
+                  المفضلة
                 </button>
               </li>
               <li>
                 <button
                   type="button"
                   onClick={() => onNavigate('sources')}
-                  className="hover:text-[var(--color-brand)] transition-colors"
+                  className="transition-colors duration-150 hover:text-[var(--color-brand)]"
                 >
                   المنصات ومصادر البيانات
                 </button>
@@ -74,7 +74,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                 <button
                   type="button"
                   onClick={() => onNavigate('about')}
-                  className="hover:text-[var(--color-brand)] transition-colors"
+                  className="transition-colors duration-150 hover:text-[var(--color-brand)]"
                 >
                   عن MDTD
                 </button>
@@ -83,7 +83,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                 <button
                   type="button"
                   onClick={() => onNavigate('suggest')}
-                  className="hover:text-[var(--color-brand)] transition-colors"
+                  className="transition-colors duration-150 hover:text-[var(--color-brand)]"
                 >
                   اقترح دورة أو صحح معلومة
                 </button>
@@ -92,22 +92,21 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                 <button
                   type="button"
                   onClick={() => onNavigate('legal')}
-                  className="hover:text-[var(--color-brand)] transition-colors"
+                  className="transition-colors duration-150 hover:text-[var(--color-brand)]"
                 >
                   سياسة الخصوصية وشروط الاستخدام
                 </button>
               </li>
             </ul>
             <p className="pt-2 text-xs leading-relaxed text-[var(--color-ink-muted)]">
-              MDTD دليل بحث واكتشاف مستقل، ولا تمثل جهة مانحة للدورات أو الشهادات. يخضع التسجيل
-              والسعر والشهادة لشروط المنصة الأصلية.
+              التسجيل والسعر والشهادة تخضع لشروط المنصة الأصلية.
             </p>
           </div>
         </div>
 
         <div className="mt-10 flex flex-col gap-2 border-t border-[var(--color-border)] pt-6 text-xs text-[var(--color-ink-muted)] sm:flex-row sm:items-center sm:justify-between">
           <p>© {new Date().getFullYear()} المنصة الدولية للتدريب والتطوير (MDTD).</p>
-          <p>تصفح وبحث مفتوح دون تسجيل</p>
+          <p>دليل عربي مستقل للفرص التدريبية</p>
         </div>
       </div>
     </footer>

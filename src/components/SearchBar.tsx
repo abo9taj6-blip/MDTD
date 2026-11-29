@@ -103,14 +103,14 @@ export const SearchBar: React.FC<SearchBarProps> = ({
   const SuggestionIcon = (type: SearchSuggestion['type']) => {
     switch (type) {
       case 'category':
-        return <FolderTree className="h-4 w-4 text-[#0F5132]" aria-hidden="true" />;
+        return <FolderTree className="h-4 w-4 text-[var(--color-brand)]" strokeWidth={1.75} aria-hidden="true" />;
       case 'platform':
-        return <Globe className="h-4 w-4 text-[#B5892E]" aria-hidden="true" />;
+        return <Globe className="h-4 w-4 text-[var(--color-accent)]" strokeWidth={1.75} aria-hidden="true" />;
       case 'skill':
-        return <Sparkles className="h-4 w-4 text-[#5A615D]" aria-hidden="true" />;
+        return <Sparkles className="h-4 w-4 text-[var(--color-ink-muted)]" strokeWidth={1.75} aria-hidden="true" />;
       case 'course':
       default:
-        return <BookOpen className="h-4 w-4 text-[#0F5132]" aria-hidden="true" />;
+        return <BookOpen className="h-4 w-4 text-[var(--color-brand)]" strokeWidth={1.75} aria-hidden="true" />;
     }
   };
 
@@ -122,7 +122,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
         onSubmit={handleFormSubmit}
         role="search"
         aria-label="البحث في دليل الدورات التدريبية"
-        className={`flex w-full items-center rounded-xl border border-[#D4CFC2] bg-white transition-shadow duration-150 focus-within:border-[#0F5132] focus-within:ring-2 focus-within:ring-[#0F5132]/15 ${
+        className={`flex w-full items-center rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] transition-[border-color,box-shadow] duration-150 hover:border-[var(--color-brand)]/45 focus-within:border-[var(--color-brand)] focus-within:ring-2 focus-within:ring-[var(--color-brand)]/15 ${
           isHero ? 'p-1.5 shadow-sm' : 'p-1'
         }`}
       >
@@ -131,7 +131,8 @@ export const SearchBar: React.FC<SearchBarProps> = ({
         </label>
         <div className="flex flex-1 items-center gap-2.5 pr-3 pl-2">
           <Search
-            className={`shrink-0 text-[#5A615D] ${isHero ? 'h-5 w-5' : 'h-4 w-4'}`}
+            className={`shrink-0 text-[var(--color-ink-muted)] ${isHero ? 'h-5 w-5' : 'h-[18px] w-[18px]'}`}
+            strokeWidth={1.75}
             aria-hidden="true"
           />
           <input
@@ -155,8 +156,8 @@ export const SearchBar: React.FC<SearchBarProps> = ({
             aria-activedescendant={
               activeIndex >= 0 ? `${listboxId}-opt-${activeIndex}` : undefined
             }
-            className={`w-full bg-transparent text-[#1C1F1D] placeholder:text-[#787F7A] focus:outline-none ${
-              isHero ? 'h-11 text-base' : 'h-10 text-sm'
+            className={`w-full bg-transparent text-[var(--color-ink)] placeholder:text-[var(--color-ink-muted)]/75 focus:outline-none ${
+              isHero ? 'h-11 text-sm sm:text-base' : 'h-10 text-sm'
             }`}
           />
           {value && (
@@ -168,17 +169,17 @@ export const SearchBar: React.FC<SearchBarProps> = ({
                 setIsOpen(false);
               }}
               aria-label="مسح عبارة البحث"
-              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-[#5A615D] hover:bg-[#F3F1EB] hover:text-[#1C1F1D]"
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] text-[var(--color-ink-muted)] transition-colors duration-150 hover:bg-[var(--color-surface-muted)] hover:text-[var(--color-ink)]"
             >
-              <X className="h-4 w-4" />
+              <X className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
             </button>
           )}
         </div>
 
         <button
           type="submit"
-          className={`shrink-0 rounded-lg bg-[#0F5132] font-semibold text-white whitespace-nowrap transition-colors duration-150 hover:bg-[#0B3D26] ${
-            isHero ? 'h-11 px-6 text-sm sm:text-base' : 'h-10 px-4 text-sm'
+          className={`shrink-0 rounded-[10px] bg-[var(--color-brand)] font-semibold text-white whitespace-nowrap transition-colors duration-150 hover:bg-[var(--color-brand-hover)] active:scale-[0.99] ${
+            isHero ? 'h-11 px-6 text-sm sm:text-base' : 'h-10 px-5 text-sm'
           }`}
         >
           ابحث
@@ -190,7 +191,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
           id={listboxId}
           role="listbox"
           aria-label="اقتراحات البحث"
-          className="absolute inset-x-0 top-full z-50 mt-2 max-h-80 overflow-y-auto rounded-xl border border-[#DCD8CD] bg-white py-1.5 shadow-lg"
+          className="absolute inset-x-0 top-full z-50 mt-2 max-h-80 overflow-y-auto rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] py-1.5 shadow-md"
         >
           {suggestions.map((item, idx) => {
             const isSelected = idx === activeIndex;
@@ -204,8 +205,10 @@ export const SearchBar: React.FC<SearchBarProps> = ({
                 <button
                   type="button"
                   onClick={() => handleSuggestionPick(item)}
-                  className={`flex w-full items-center justify-between gap-3 px-4 py-2.5 text-right text-sm transition-colors ${
-                    isSelected ? 'bg-[#0F5132]/8 text-[#0F5132]' : 'text-[#1C1F1D] hover:bg-[#FAF9F6]'
+                  className={`flex w-full items-center justify-between gap-3 px-4 py-2.5 text-right text-sm transition-colors duration-150 ${
+                    isSelected
+                      ? 'bg-[var(--color-brand-soft)] text-[var(--color-brand)]'
+                      : 'text-[var(--color-ink)] hover:bg-[var(--color-canvas)]'
                   }`}
                 >
                   <span className="flex min-w-0 items-center gap-2.5">
@@ -213,7 +216,9 @@ export const SearchBar: React.FC<SearchBarProps> = ({
                     <span className="truncate font-medium">{item.label}</span>
                   </span>
                   {item.secondary && (
-                    <span className="shrink-0 text-xs text-[#5A615D]">{item.secondary}</span>
+                    <span className="shrink-0 text-xs text-[var(--color-ink-muted)]">
+                      {item.secondary}
+                    </span>
                   )}
                 </button>
               </li>

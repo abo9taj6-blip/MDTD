@@ -16,7 +16,7 @@ export const BrandMark: React.FC<BrandMarkProps> = ({ className = '' }) => {
         aria-hidden="true"
         className="shrink-0"
       >
-        <rect width="36" height="36" rx="8" fill="#0D4A2E" />
+        <rect width="36" height="36" rx="10" fill="#0D4A2E" />
         <path
           d="M9.5 23.5V13.8C9.5 13 10.15 12.35 10.95 12.35H15.5C16.88 12.35 18 13.47 18 14.85V24.8C16.75 23.85 15 23.5 13.2 23.5H9.5Z"
           stroke="#FFFFFF"

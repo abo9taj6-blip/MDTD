@@ -2,17 +2,13 @@ import React, { useEffect, useState } from 'react';
 import {
   AlertTriangle,
   ArrowLeft,
-  Bookmark,
   Briefcase,
   Code2,
-  Compass,
   Database,
-  ExternalLink,
   Languages,
   Layers,
   Megaphone,
   Palette,
-  Search,
   Shield,
   Zap,
 } from 'lucide-react';
@@ -87,13 +83,13 @@ export const HomePage: React.FC<HomePageProps> = ({
   };
 
   return (
-    <div className="space-y-16 sm:space-y-20">
-      {/* القسم الافتتاحي الرسمي وحقل البحث */}
-      <section className="border-b border-[#093621] bg-gradient-to-b from-[#0D4A2E] to-[#0A3B24] pt-12 pb-14 text-white sm:pt-16 sm:pb-18">
+    <div className="space-y-14 sm:space-y-18">
+      {/* الواجهة الافتتاحية: عنوان قصير وبحث بارز */}
+      <section className="border-b border-[var(--color-brand-hover)] bg-gradient-to-b from-[var(--color-brand)] to-[#0A3B24] pt-12 pb-14 text-white sm:pt-16 sm:pb-18">
         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-          <div className="mx-auto max-w-3xl text-center space-y-6">
+          <div className="mx-auto max-w-3xl text-center space-y-5">
             <p className="text-xs font-semibold tracking-wide text-[#E5C882]">
-              المنصة الدولية للتدريب والتطوير · دليل عربي شامل للفرص التدريبية
+              المنصة الدولية للتدريب والتطوير · MDTD
             </p>
 
             <h1
@@ -103,9 +99,9 @@ export const HomePage: React.FC<HomePageProps> = ({
               اكتشف الدورات التي تناسب أهدافك
             </h1>
 
-            <p className="mx-auto max-w-2xl text-base leading-relaxed text-white/90 sm:text-lg">
-              ابحث في الدورات والمسارات التدريبية عبر المنصات العالمية والعربية حسب التخصص واللغة
-              والتكلفة والشهادة — مباشرة ودون تسجيل حساب.
+            <p className="mx-auto max-w-2xl text-sm leading-relaxed text-white/90 sm:text-base">
+              دليل عربي يجمع الدورات والمسارات التدريبية عبر المنصات العالمية والعربية دون الحاجة
+              لتسجيل حساب.
             </p>
 
             <div className="pt-2 text-[var(--color-ink)]">
@@ -118,14 +114,14 @@ export const HomePage: React.FC<HomePageProps> = ({
               />
             </div>
 
-            <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 pt-1 text-xs text-white/80">
-              <span>أمثلة بحث سريعة:</span>
-              {['Python', 'إدارة المشاريع', 'مجانية بالعربية', 'شهادة مهنية'].map((sample) => (
+            <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 pt-1 text-xs text-white/85">
+              <span>بحث سريع:</span>
+              {['Python', 'إدارة المشاريع', 'تصميم', 'Excel'].map((sample) => (
                 <button
                   key={sample}
                   type="button"
                   onClick={() => onSearch({ q: sample, page: 1 })}
-                  className="underline decoration-[#D4AA4A]/70 underline-offset-4 transition-colors hover:text-[#E5C882]"
+                  className="underline decoration-[var(--color-accent)]/80 underline-offset-4 transition-colors duration-150 hover:text-[#E5C882]"
                 >
                   {sample}
                 </button>
@@ -135,24 +131,23 @@ export const HomePage: React.FC<HomePageProps> = ({
         </div>
       </section>
 
-      {/* التخصصات الشائعة بأيقونات موحدة */}
+      {/* تصفح التخصصات بأيقونات 24px موحدة */}
       <section className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-        <div className="flex flex-col gap-3 border-b border-[var(--color-border)] pb-4 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <h2 className="font-display text-2xl font-bold text-[var(--color-ink)]">
-              تصفح حسب التخصص
-            </h2>
-            <p className="mt-1 text-sm text-[var(--color-ink-muted)]">
-              اختر مجالًا مهنيًا للانتقال مباشرة إلى الدورات المصنّفة ضمنه.
-            </p>
-          </div>
+        <div className="flex items-end justify-between gap-4 border-b border-[var(--color-border)] pb-4">
+          <h2 className="font-display text-2xl font-bold text-[var(--color-ink)]">
+            تصفح التخصصات
+          </h2>
           <button
             type="button"
             onClick={() => onSearch({ page: 1 })}
-            className="inline-flex min-h-[38px] items-center gap-1.5 self-start text-xs font-bold text-[var(--color-brand)] hover:underline sm:self-auto"
+            className="group inline-flex h-10 items-center gap-1.5 rounded-[10px] border border-[var(--color-border)] bg-[var(--color-surface)] px-3.5 text-xs font-semibold text-[var(--color-brand)] whitespace-nowrap transition-colors duration-150 hover:border-[var(--color-brand)] hover:bg-[var(--color-brand-soft)]/50"
           >
-            <span>عرض جميع التخصصات</span>
-            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>جميع التخصصات</span>
+            <ArrowLeft
+              className="h-4 w-4 transition-transform duration-150 group-hover:-translate-x-0.5"
+              strokeWidth={1.75}
+              aria-hidden="true"
+            />
           </button>
         </div>
 
@@ -162,12 +157,12 @@ export const HomePage: React.FC<HomePageProps> = ({
               key={name}
               type="button"
               onClick={() => onSearch({ category: name, page: 1 })}
-              className="group flex items-center gap-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 text-right transition-all duration-150 hover:-translate-y-0.5 hover:border-[var(--color-brand)]/50 hover:bg-[var(--color-brand-soft)]/45 hover:shadow-xs"
+              className="group flex items-center gap-3.5 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 text-right transition-[border-color,box-shadow] duration-200 hover:border-[var(--color-brand)]/40 hover:shadow-sm"
             >
-              <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[var(--color-brand-soft)] text-[var(--color-brand)] transition-all duration-150 group-hover:scale-105 group-hover:bg-[var(--color-brand)] group-hover:text-white">
-                <Icon className="h-5 w-5" aria-hidden="true" />
+              <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[var(--color-brand-soft)] text-[var(--color-brand)] transition-colors duration-200 group-hover:bg-[var(--color-brand)] group-hover:text-white group-focus-visible:bg-[var(--color-brand)] group-focus-visible:text-white">
+                <Icon className="h-6 w-6" strokeWidth={1.75} aria-hidden="true" />
               </span>
-              <span className="text-xs font-bold leading-snug text-[var(--color-ink)] sm:text-sm">
+              <span className="text-xs font-bold leading-snug text-[var(--color-ink)] transition-colors duration-150 group-hover:text-[var(--color-brand)] sm:text-sm">
                 {name}
               </span>
             </button>
@@ -175,24 +170,23 @@ export const HomePage: React.FC<HomePageProps> = ({
         </div>
       </section>
 
-      {/* قسم الدورات المختارة */}
+      {/* دورات مقترحة */}
       <section className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-        <div className="flex flex-col gap-4 border-b border-[var(--color-border)] pb-5 sm:flex-row sm:items-end sm:justify-between">
-          <div className="space-y-1">
-            <h2 className="font-display text-2xl font-bold text-[var(--color-ink)]">
-              دورات وبرامج مختارة
-            </h2>
-            <p className="text-sm text-[var(--color-ink-muted)]">
-              اختيارات متنوعة جاهزة للتصفح السريع أو الحفظ في المفضلة.
-            </p>
-          </div>
+        <div className="flex items-end justify-between gap-4 border-b border-[var(--color-border)] pb-4">
+          <h2 className="font-display text-2xl font-bold text-[var(--color-ink)]">
+            دورات مقترحة
+          </h2>
           <button
             type="button"
             onClick={() => onSearch({ page: 1 })}
-            className="inline-flex min-h-[40px] items-center gap-2 self-start rounded-lg bg-[var(--color-brand)] px-4 py-2 text-xs font-semibold text-white whitespace-nowrap transition-colors hover:bg-[var(--color-brand-hover)] sm:self-auto"
+            className="group inline-flex h-11 items-center gap-2 rounded-[10px] bg-[var(--color-brand)] px-5 text-xs font-semibold text-white whitespace-nowrap transition-colors duration-150 hover:bg-[var(--color-brand-hover)] active:scale-[0.99]"
           >
-            <span>استكشف كامل الدليل</span>
-            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            <span>اكتشف الدورات</span>
+            <ArrowLeft
+              className="h-[18px] w-[18px] transition-transform duration-150 group-hover:-translate-x-0.5"
+              strokeWidth={1.75}
+              aria-hidden="true"
+            />
           </button>
         </div>
 
@@ -201,7 +195,7 @@ export const HomePage: React.FC<HomePageProps> = ({
             {[1, 2, 3, 4, 5, 6].map((idx) => (
               <div
                 key={idx}
-                className="h-60 animate-pulse rounded-xl border border-[var(--color-border)] bg-white p-5"
+                className="h-52 animate-pulse rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5"
               />
             ))}
           </div>
@@ -210,16 +204,20 @@ export const HomePage: React.FC<HomePageProps> = ({
         {!loading && loadError && (
           <div
             role="alert"
-            className="mt-6 rounded-xl border border-[var(--color-danger)]/30 bg-white p-8 text-center space-y-3"
+            className="mt-6 rounded-2xl border border-[var(--color-danger)]/30 bg-[var(--color-surface)] p-8 text-center space-y-3"
           >
-            <AlertTriangle className="mx-auto h-8 w-8 text-[var(--color-danger)]" aria-hidden="true" />
+            <AlertTriangle
+              className="mx-auto h-8 w-8 text-[var(--color-danger)]"
+              strokeWidth={1.75}
+              aria-hidden="true"
+            />
             <p className="text-sm font-semibold text-[var(--color-ink)]">
-              تعذر تحميل الدورات المختارة حاليًا.
+              تعذر تحميل الدورات حاليًا.
             </p>
             <button
               type="button"
               onClick={loadFeatured}
-              className="inline-flex min-h-[38px] items-center justify-center rounded-lg bg-[var(--color-brand)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--color-brand-hover)]"
+              className="inline-flex h-11 items-center justify-center rounded-[10px] bg-[var(--color-brand)] px-5 text-xs font-semibold text-white transition-colors duration-150 hover:bg-[var(--color-brand-hover)]"
             >
               إعادة المحاولة
             </button>
@@ -241,44 +239,49 @@ export const HomePage: React.FC<HomePageProps> = ({
         )}
       </section>
 
-      {/* المسارات المهنية المقترحة */}
+      {/* مسارات مهنية */}
       <section className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-        <div className="flex flex-col gap-4 border-b border-[var(--color-border)] pb-5 sm:flex-row sm:items-end sm:justify-between">
-          <div className="space-y-1">
-            <h2 className="font-display text-2xl font-bold text-[var(--color-ink)]">
-              مسارات مهنية متكاملة
-            </h2>
-            <p className="text-sm text-[var(--color-ink-muted)]">
-              خطط تعلّم مرتبة تجمع دورات من منصات متعددة للوصول إلى جاهزية مهنية واضحة.
-            </p>
-          </div>
+        <div className="flex items-end justify-between gap-4 border-b border-[var(--color-border)] pb-4">
+          <h2 className="font-display text-2xl font-bold text-[var(--color-ink)]">
+            مسارات مهنية
+          </h2>
           <button
             type="button"
             onClick={onNavigateTracks}
-            className="inline-flex min-h-[40px] items-center gap-2 self-start rounded-lg border border-[var(--color-border)] bg-white px-4 py-2 text-xs font-semibold text-[var(--color-ink)] whitespace-nowrap transition-colors hover:border-[var(--color-brand)] hover:text-[var(--color-brand)] sm:self-auto"
+            className="group inline-flex h-10 items-center gap-1.5 rounded-[10px] border border-[var(--color-border)] bg-[var(--color-surface)] px-4 text-xs font-semibold text-[var(--color-brand)] whitespace-nowrap transition-colors duration-150 hover:border-[var(--color-brand)] hover:bg-[var(--color-brand-soft)]/50"
           >
             <span>جميع المسارات ({CAREER_TRACKS.length})</span>
-            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            <ArrowLeft
+              className="h-4 w-4 transition-transform duration-150 group-hover:-translate-x-0.5"
+              strokeWidth={1.75}
+              aria-hidden="true"
+            />
           </button>
         </div>
 
         <div className="mt-6 grid gap-5 md:grid-cols-3">
           {CAREER_TRACKS.slice(0, 3).map((track, idx) => (
-            <article
+            <button
               key={track.id}
-              className="flex flex-col justify-between rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5 transition-all duration-150 hover:border-[var(--color-brand)]/45 hover:shadow-xs"
+              type="button"
+              onClick={onNavigateTracks}
+              className="group flex flex-col justify-between rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5 text-right transition-[border-color,box-shadow] duration-200 hover:border-[var(--color-brand)]/40 hover:shadow-sm"
             >
               <div className="space-y-2.5">
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-bold text-[var(--color-accent)] tabular-nums">
                     مسار {String(idx + 1).padStart(2, '0')}
                   </span>
-                  <span className="inline-flex items-center gap-1 text-[var(--color-ink-muted)] tabular-nums">
-                    <Layers className="h-3.5 w-3.5 text-[var(--color-brand)]" aria-hidden="true" />
-                    <span>{track.courseIds.length} مراحل</span>
+                  <span className="inline-flex items-center gap-1.5 text-[var(--color-ink-muted)] tabular-nums">
+                    <Layers
+                      className="h-4 w-4 text-[var(--color-ink-muted)]"
+                      strokeWidth={1.75}
+                      aria-hidden="true"
+                    />
+                    <span>{track.courseIds.length} خطوات</span>
                   </span>
                 </div>
-                <h3 className="font-display text-lg font-bold text-[var(--color-ink)]">
+                <h3 className="font-display text-lg font-bold text-[var(--color-ink)] transition-colors duration-150 group-hover:text-[var(--color-brand)]">
                   {track.title}
                 </h3>
                 <p className="line-clamp-2 text-sm leading-relaxed text-[var(--color-ink-muted)]">
@@ -286,83 +289,21 @@ export const HomePage: React.FC<HomePageProps> = ({
                 </p>
               </div>
 
-              <div className="mt-5 flex items-center justify-between border-t border-[var(--color-surface-muted)] pt-4 text-xs">
+              <div className="mt-5 flex w-full items-center justify-between border-t border-[var(--color-surface-muted)] pt-4 text-xs">
                 <span className="text-[var(--color-ink-muted)] tabular-nums">
                   ~{track.estimatedTotalHours} ساعة · {track.languageSummary}
                 </span>
-                <button
-                  type="button"
-                  onClick={onNavigateTracks}
-                  className="inline-flex items-center gap-1 font-semibold text-[var(--color-brand)] hover:underline"
-                >
+                <span className="inline-flex items-center gap-1 font-semibold text-[var(--color-brand)]">
                   <span>عرض المسار</span>
-                  <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-                </button>
+                  <ArrowLeft
+                    className="h-4 w-4 transition-transform duration-150 group-hover:-translate-x-0.5"
+                    strokeWidth={1.75}
+                    aria-hidden="true"
+                  />
+                </span>
               </div>
-            </article>
-          ))}
-        </div>
-      </section>
-
-      {/* نبذة مختصرة عن MDTD وطريقة استخدامه */}
-      <section className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-        <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-6 sm:p-10">
-          <div className="flex flex-col gap-4 border-b border-[var(--color-surface-muted)] pb-6 md:flex-row md:items-center md:justify-between">
-            <div className="max-w-2xl space-y-1.5">
-              <h2 className="font-display text-2xl font-bold text-[var(--color-ink)]">
-                دليل MDTD: ابحث، احفظ، ثم سجّل في المصدر الرسمي
-              </h2>
-              <p className="text-sm leading-relaxed text-[var(--color-ink-muted)]">
-                بوابة مستقلة للوصول السريع إلى الدورات المناسبة دون تسجيل دخول.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => onSearch({ page: 1 })}
-              className="inline-flex min-h-[42px] shrink-0 items-center justify-center gap-2 self-start rounded-lg bg-[var(--color-brand)] px-5 py-2 text-xs font-semibold text-white whitespace-nowrap transition-colors hover:bg-[var(--color-brand-hover)] md:self-auto"
-            >
-              <Compass className="h-4 w-4" aria-hidden="true" />
-              <span>ابدأ البحث الآن</span>
             </button>
-          </div>
-
-          <div className="mt-6 grid gap-6 md:grid-cols-3">
-            <div className="group flex items-start gap-3">
-              <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[var(--color-brand-soft)] text-[var(--color-brand)] transition-transform group-hover:scale-105">
-                <Search className="h-4 w-4" aria-hidden="true" />
-              </span>
-              <div className="space-y-1">
-                <h3 className="text-sm font-bold text-[var(--color-ink)]">01. البحث والتصفية</h3>
-                <p className="text-xs leading-relaxed text-[var(--color-ink-muted)]">
-                  حدّد التخصص واللغة والتكلفة والشهادة للوصول إلى نتائج دقيقة.
-                </p>
-              </div>
-            </div>
-
-            <div className="group flex items-start gap-3">
-              <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[var(--color-accent-soft)] text-[var(--color-accent)] transition-transform group-hover:scale-105">
-                <Bookmark className="h-4 w-4" aria-hidden="true" />
-              </span>
-              <div className="space-y-1">
-                <h3 className="text-sm font-bold text-[var(--color-ink)]">02. الحفظ في المفضلة</h3>
-                <p className="text-xs leading-relaxed text-[var(--color-ink-muted)]">
-                  احتفظ بالدورات التي تناسبك للرجوع إليها في أي وقت.
-                </p>
-              </div>
-            </div>
-
-            <div className="group flex items-start gap-3">
-              <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[var(--color-brand-soft)] text-[var(--color-brand)] transition-transform group-hover:scale-105">
-                <ExternalLink className="h-4 w-4" aria-hidden="true" />
-              </span>
-              <div className="space-y-1">
-                <h3 className="text-sm font-bold text-[var(--color-ink)]">03. الانتقال للمنصة</h3>
-                <p className="text-xs leading-relaxed text-[var(--color-ink-muted)]">
-                  سجّل مباشرة في صفحة الدورة الرسمية لدى الجهة المقدمة.
-                </p>
-              </div>
-            </div>
-          </div>
+          ))}
         </div>
       </section>
     </div>
