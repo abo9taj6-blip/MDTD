@@ -10,7 +10,7 @@ export const LegalPage: React.FC = () => {
           سياسة الخصوصية وشروط الاستخدام
         </h1>
         <p className="text-xs text-[var(--color-ink-muted)]">
-          المنصة الدولية للتدريب والتطوير (MDTD)
+          المنصة الدولية للتدريب والتطوير (MDTD) · آخر تحديث: نوفمبر 2026
         </p>
       </header>
 
@@ -27,13 +27,16 @@ export const LegalPage: React.FC = () => {
         <section className="space-y-2.5">
           <h2 className="font-display text-xl font-bold text-[var(--color-ink)]">أولاً: سياسة الخصوصية</h2>
           <p className="text-[var(--color-ink-muted)]">
-            <strong className="text-[var(--color-ink)]">1. التصفح دون حساب:</strong> لا تجمع المنصة أسماء أو أرقام هواتف أو بيانات دفع للبحث واستعراض الدورات.
+            <strong className="text-[var(--color-ink)]">1. التصفح دون حساب:</strong> لا تطلب المنصة إنشاء حساب ولا تجمع أسماء أو أرقام هواتف أو بيانات دفع للبحث واستعراض الدورات.
           </p>
           <p className="text-[var(--color-ink-muted)]">
-            <strong className="text-[var(--color-ink)]">2. روابط البحث والمفضلة:</strong> تُحفظ فلاتر البحث في رابط الصفحة لتسهيل المشاركة، وتُخزَّن الدورات المحفوظة محليًا في متصفحك فقط.
+            <strong className="text-[var(--color-ink)]">2. التخزين المحلي في المتصفح:</strong> تُحفظ فلاتر البحث في رابط الصفحة لتسهيل المشاركة، وتُخزَّن قائمة المفضلة وسجل المساهمات محليًا في متصفحك (localStorage) ويمكنك إزالتها في أي وقت.
           </p>
           <p className="text-[var(--color-ink-muted)]">
-            <strong className="text-[var(--color-ink)]">3. الروابط الخارجية:</strong> عند الانتقال إلى أي دورة، يخضع تصفحك وتعاملك لسياسة الخصوصية الخاصة بالمنصة الأصلية.
+            <strong className="text-[var(--color-ink)]">3. مقترحات وتصحيحات الدليل:</strong> عند إرسال اقتراح دورة أو تصحيح معلومة، تُحفظ بيانات الطلب المدخلة في خادم المنصة لأغراض مراجعة الدليل وتحديثه فقط.
+          </p>
+          <p className="text-[var(--color-ink-muted)]">
+            <strong className="text-[var(--color-ink)]">4. الروابط الخارجية:</strong> عند الانتقال إلى أي دورة، يخضع تصفحك وتعاملك لسياسة الخصوصية الخاصة بالمنصة الأصلية.
           </p>
         </section>
 

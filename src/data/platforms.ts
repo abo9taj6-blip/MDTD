@@ -1,4 +1,4 @@
-import { PlatformInfo } from '../types/course';
+import type { PlatformInfo } from '../types/course.ts';
 
 export const PLATFORMS_DIRECTORY: PlatformInfo[] = [
   {
@@ -140,5 +140,15 @@ export const PLATFORMS_DIRECTORY: PlatformInfo[] = [
     description: 'منصة عربية متخصصة في دورات البرمجة وتطوير الويب والتسويق الرقمي والعمل الحر.',
     typicalModel: 'دورات ومسارات مدفوعة باللغة العربية مع مشاريع تطبيقية',
     integrationReadiness: 'structured_import',
+  },
+  {
+    id: 'microsoft-learn',
+    name: 'Microsoft Learn',
+    arabicName: 'مايكروسوفت ليرن',
+    region: 'global',
+    officialUrl: 'https://learn.microsoft.com/ar-sa/training/',
+    description: 'منصة تدريبية رسمية مفتوحة تضم مئات المسارات والوحدات التعليمية باللغة العربية والإنجليزية في السحابة والبيانات والبرمجة.',
+    typicalModel: 'مجاني بالكامل باللغة العربية والإنجليزية مع شارات ومسارات إنجاز',
+    integrationReadiness: 'public_catalog',
   },
 ];

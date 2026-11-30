@@ -17,7 +17,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
   onChange,
   onSubmit,
   onSelectSuggestion,
-  placeholder = 'ابحث باسم الدورة، التخصص، المهارة، أو المنصة (مثال: بايثون، إدراك، إدارة المشاريع)...',
+  placeholder = 'ابحث عن دورة، مهارة، أو منصة...',
   size = 'hero',
   autoFocus = false,
 }) => {
@@ -38,12 +38,18 @@ export const SearchBar: React.FC<SearchBarProps> = ({
     }
 
     const timer = window.setTimeout(async () => {
-      const results = await courseService.getSuggestions(trimmed, 7);
-      if (!cancelled) {
-        setSuggestions(results);
-        setActiveIndex(-1);
+      try {
+        const results = await courseService.getSuggestions(trimmed, 7);
+        if (!cancelled) {
+          setSuggestions(results);
+          setActiveIndex(-1);
+        }
+      } catch {
+        if (!cancelled) {
+          setSuggestions([]);
+        }
       }
-    }, 100);
+    }, 120);
 
     return () => {
       cancelled = true;

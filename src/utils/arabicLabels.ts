@@ -1,4 +1,4 @@
-import {
+import type {
   CertificateStatus,
   ContentType,
   CostType,
@@ -6,7 +6,7 @@ import {
   CourseLevel,
   DeliveryMode,
   VerificationStatus,
-} from '../types/course';
+} from '../types/course.ts';
 
 /**
  * تطبيع النص العربي للبحث العملي:
@@ -171,3 +171,22 @@ export function formatArabicDate(isoDate: string | null): string {
     day: 'numeric',
   }).format(parsed);
 }
+
+/**
+ * التحقق من أمان الروابط الخارجية قبل استخدامها في الواجهة (حظر javascript: وdata:).
+ */
+export function safeExternalUrl(rawUrl?: string | null): string | null {
+  if (!rawUrl || typeof rawUrl !== 'string') return null;
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return null;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+      return parsed.toString();
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+

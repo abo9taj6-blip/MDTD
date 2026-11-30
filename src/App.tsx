@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Footer } from './components/Footer';
 import { Header } from './components/Header';
 import { AboutPage } from './pages/AboutPage';
+import { AdvisorPage } from './pages/AdvisorPage';
 import { CourseDetailPage } from './pages/CourseDetailPage';
 import { FavoritesPage } from './pages/FavoritesPage';
 import { HomePage } from './pages/HomePage';
@@ -29,6 +30,10 @@ export default function App() {
     const initial = parseRouteFromLocation();
     return { query: initial.query, viewMode: initial.viewMode };
   });
+  const [returnContext, setReturnContext] = useState<{
+    page: AppPage;
+    trackId?: string;
+  }>({ page: 'search' });
   const [favoriteIds, setFavoriteIds] = useState<string[]>(() => {
     try {
       const stored = window.localStorage.getItem(FAVORITES_STORAGE_KEY);
@@ -93,7 +98,7 @@ export default function App() {
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
 
-  const navigateToPage = (page: AppPage) => {
+  const navigateToPage = (page: AppPage, trackId?: string) => {
     if (page === 'search') {
       commitRoute({
         page: 'search',
@@ -104,12 +109,13 @@ export default function App() {
     }
     commitRoute({
       page,
+      trackId: page === 'tracks' ? trackId : undefined,
       query: {},
       viewMode: route.viewMode,
     });
   };
 
-  const handleSearchFromHome = (query: CourseFilterQuery) => {
+  const handleSearchWithQuery = (query: CourseFilterQuery) => {
     commitRoute({
       page: 'search',
       query: { ...query, pageSize: 9 },
@@ -139,12 +145,34 @@ export default function App() {
   };
 
   const handleSelectCourse = (courseId: string) => {
+    if (route.page !== 'course') {
+      setReturnContext({
+        page: route.page,
+        trackId: route.page === 'tracks' ? route.trackId : undefined,
+      });
+    }
     commitRoute({
       page: 'course',
       courseId,
       query: lastSearchState.query,
       viewMode: lastSearchState.viewMode,
     });
+  };
+
+  const handleBackFromCourse = () => {
+    if (returnContext.page === 'tracks') {
+      navigateToPage('tracks', returnContext.trackId);
+      return;
+    }
+    if (
+      returnContext.page === 'favorites' ||
+      returnContext.page === 'home' ||
+      returnContext.page === 'advisor'
+    ) {
+      navigateToPage(returnContext.page);
+      return;
+    }
+    navigateToPage('search');
   };
 
   const handleSuggestCorrection = (courseId: string) => {
@@ -155,6 +183,17 @@ export default function App() {
       viewMode: route.viewMode,
     });
   };
+
+  const backLabel =
+    returnContext.page === 'tracks'
+      ? 'العودة إلى المسار'
+      : returnContext.page === 'favorites'
+        ? 'العودة إلى المفضلة'
+        : returnContext.page === 'advisor'
+          ? 'العودة إلى مرشد الدورات'
+          : returnContext.page === 'home'
+            ? 'العودة إلى الرئيسية'
+            : 'العودة إلى الدليل';
 
   return (
     <div
@@ -171,15 +210,16 @@ export default function App() {
       <Header
         currentPage={route.page}
         favoritesCount={favoriteIds.length}
-        onNavigate={navigateToPage}
+        onNavigate={(p) => navigateToPage(p)}
       />
 
       <main id="main-content" className="flex-1">
         {route.page === 'home' && (
           <HomePage
-            onSearch={handleSearchFromHome}
+            onSearch={handleSearchWithQuery}
             onSelectCourse={handleSelectCourse}
-            onNavigateTracks={() => navigateToPage('tracks')}
+            onNavigateTracks={(trackId) => navigateToPage('tracks', trackId)}
+            onNavigateAdvisor={() => navigateToPage('advisor')}
             favoriteIds={favoriteIds}
             onToggleFavorite={handleToggleFavorite}
           />
@@ -192,6 +232,16 @@ export default function App() {
             onUpdateQuery={handleUpdateSearchQuery}
             onChangeViewMode={handleChangeViewMode}
             onSelectCourse={handleSelectCourse}
+            onNavigateAdvisor={() => navigateToPage('advisor')}
+            favoriteIds={favoriteIds}
+            onToggleFavorite={handleToggleFavorite}
+          />
+        )}
+
+        {route.page === 'advisor' && (
+          <AdvisorPage
+            onSelectCourse={handleSelectCourse}
+            onExploreInSearch={handleSearchWithQuery}
             favoriteIds={favoriteIds}
             onToggleFavorite={handleToggleFavorite}
           />
@@ -199,6 +249,15 @@ export default function App() {
 
         {route.page === 'tracks' && (
           <TracksPage
+            selectedTrackId={route.trackId ?? null}
+            onSelectTrack={(trackId) =>
+              commitRoute({
+                page: 'tracks',
+                trackId: trackId ?? undefined,
+                query: {},
+                viewMode: route.viewMode,
+              })
+            }
             onSelectCourse={handleSelectCourse}
             onExploreCategory={() => navigateToPage('search')}
           />
@@ -217,7 +276,8 @@ export default function App() {
         {route.page === 'course' && (
           <CourseDetailPage
             courseId={route.courseId ?? ''}
-            onBackToSearch={() => navigateToPage('search')}
+            backLabel={backLabel}
+            onBack={handleBackFromCourse}
             onSelectCourse={handleSelectCourse}
             onSuggestCorrection={handleSuggestCorrection}
             favoriteIds={favoriteIds}
@@ -225,9 +285,15 @@ export default function App() {
           />
         )}
 
-        {route.page === 'about' && <AboutPage onNavigate={navigateToPage} />}
+        {route.page === 'about' && <AboutPage onNavigate={(p) => navigateToPage(p)} />}
 
-        {route.page === 'sources' && <SourcesPage />}
+        {route.page === 'sources' && (
+          <SourcesPage
+            onExplorePlatform={(platformName) =>
+              handleSearchWithQuery({ platform: platformName, page: 1 })
+            }
+          />
+        )}
 
         {route.page === 'suggest' && (
           <SuggestPage prefillCourseId={route.suggestCourseId} />
@@ -236,7 +302,7 @@ export default function App() {
         {route.page === 'legal' && <LegalPage />}
       </main>
 
-      <Footer onNavigate={navigateToPage} />
+      <Footer onNavigate={(p) => navigateToPage(p)} />
     </div>
   );
 }

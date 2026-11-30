@@ -69,6 +69,9 @@ export interface Course {
   is_demo: boolean;
   verification_status: VerificationStatus;
   is_featured?: boolean;
+  cover_image?: string;
+  is_live_result?: boolean;
+  match_reason?: string;
 }
 
 export type DurationRange = 'all' | 'short' | 'medium' | 'long' | 'unspecified';
@@ -121,11 +124,12 @@ export interface PlatformInfo {
   description: string;
   typicalModel: string;
   integrationReadiness: 'public_catalog' | 'api_partner_needed' | 'structured_import';
+  courseCount?: number;
 }
 
 export interface SyncJobMetadata {
   jobId: string;
-  status: 'not_configured' | 'idle' | 'scheduled';
+  status: 'not_configured' | 'idle' | 'scheduled' | 'active';
   lastRunAt: string | null;
   nextScheduledRunAt: string | null;
   recordsChecked: number;
@@ -134,8 +138,15 @@ export interface SyncJobMetadata {
   notes: string;
 }
 
+export type CorrectionIssueType =
+  | 'broken_link'
+  | 'cost_change'
+  | 'certificate_change'
+  | 'other';
+
 export interface CourseSuggestionPayload {
   submissionType: 'new_course' | 'correction';
+  issueType?: CorrectionIssueType;
   courseId?: string;
   courseTitle: string;
   platformName: string;
@@ -144,4 +155,46 @@ export interface CourseSuggestionPayload {
   details: string;
   submitterNote?: string;
   submittedAt: string;
+}
+
+export interface CourseSuggestionRecord extends CourseSuggestionPayload {
+  referenceId: string;
+  storageMode: 'server' | 'local';
+}
+
+export type AdvisorBudgetPreference = 'free' | 'free_with_cert' | 'paid_or_any';
+
+export interface CourseRecommendationCriteria {
+  category?: string;
+  level?: CourseLevel | 'all';
+  language?: string;
+  budget?: AdvisorBudgetPreference;
+  duration?: DurationRange;
+}
+
+export interface CourseRecommendationItem {
+  course: Course;
+  matchScore: number;
+  reasons: string[];
+}
+
+export interface GroundingSource {
+  title: string;
+  uri: string;
+}
+
+export interface LiveCourseSearchQuery {
+  q: string;
+  language?: string;
+  cost_type?: CostType | 'all';
+  level?: CourseLevel | 'all';
+  platform?: string;
+}
+
+export interface LiveCourseSearchResponse {
+  query: string;
+  summary: string;
+  items: Course[];
+  sources: GroundingSource[];
+  searchedAt: string;
 }

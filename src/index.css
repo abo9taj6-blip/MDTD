@@ -5,18 +5,21 @@
   --font-display: "Tajawal", "IBM Plex Sans Arabic", system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
 
-  --color-brand: #0D4A2E;
-  --color-brand-hover: #093621;
-  --color-brand-soft: #EEF5F1;
-  --color-accent: #B5892E;
-  --color-accent-soft: #FBF6EA;
-  --color-canvas: #F8F7F3;
+  /* 60-30-10 Vibrant Emerald & Brushed Brass Palette */
+  --color-brand: #0B5D3B;
+  --color-brand-hover: #08472D;
+  --color-brand-deep: #063521;
+  --color-brand-soft: #E8F5EE;
+  --color-accent: #C88A1E;
+  --color-accent-on-dark: #F3C86A;
+  --color-accent-soft: #FEF6E4;
+  --color-canvas: #F7F9F8;
   --color-surface: #FFFFFF;
-  --color-surface-muted: #F2F0E9;
-  --color-ink: #171A18;
-  --color-ink-muted: #525955;
-  --color-border: #E5E2D9;
-  --color-danger: #8B2635;
+  --color-surface-muted: #EDF2EF;
+  --color-ink: #131B17;
+  --color-ink-muted: #505C56;
+  --color-border: #DCE4DF;
+  --color-danger: #B42336;
 
   --radius-control: 10px;
   --radius-icon: 12px;

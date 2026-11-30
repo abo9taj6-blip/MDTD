@@ -1,6 +1,8 @@
-import { Course } from '../types/course';
+import type { Course } from '../types/course.ts';
+import { resolveCourseCover } from './courseCovers.ts';
+import { EXTENDED_COURSES } from './extendedCourses.ts';
 
-export const MOCK_COURSES: Course[] = [
+const CORE_COURSES: Course[] = [
   {
     id: 'mdtd-001',
     title: 'أساسيات تحليل البيانات باستخدام بايثون وSQL',
@@ -988,4 +990,12 @@ export const MOCK_COURSES: Course[] = [
     is_demo: true,
     verification_status: 'recently_verified',
   },
+];
+
+export const MOCK_COURSES: Course[] = [
+  ...CORE_COURSES.map((course) => ({
+    ...course,
+    cover_image: course.cover_image ?? resolveCourseCover(course.category, course.id),
+  })),
+  ...EXTENDED_COURSES,
 ];

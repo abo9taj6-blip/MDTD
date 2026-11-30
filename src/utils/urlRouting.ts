@@ -1,4 +1,4 @@
-import {
+import type {
   CertificateStatus,
   ContentType,
   CostType,
@@ -8,11 +8,12 @@ import {
   DurationRange,
   SortOption,
   ViewMode,
-} from '../types/course';
+} from '../types/course.ts';
 
 export type AppPage =
   | 'home'
   | 'search'
+  | 'advisor'
   | 'tracks'
   | 'favorites'
   | 'course'
@@ -24,6 +25,7 @@ export type AppPage =
 export interface RouteState {
   page: AppPage;
   courseId?: string;
+  trackId?: string;
   suggestCourseId?: string;
   query: CourseFilterQuery;
   viewMode: ViewMode;
@@ -32,6 +34,7 @@ export interface RouteState {
 const VALID_PAGES: AppPage[] = [
   'home',
   'search',
+  'advisor',
   'tracks',
   'favorites',
   'course',
@@ -72,6 +75,7 @@ export function parseRouteFromLocation(): RouteState {
   return {
     page,
     courseId: params.get('id') ?? undefined,
+    trackId: params.get('track') ?? undefined,
     suggestCourseId: params.get('refCourse') ?? undefined,
     query,
     viewMode: viewModeParam === 'list' ? 'list' : 'grid',
@@ -87,6 +91,10 @@ export function buildSearchString(state: RouteState): string {
 
   if (state.page === 'course' && state.courseId) {
     params.set('id', state.courseId);
+  }
+
+  if (state.page === 'tracks' && state.trackId) {
+    params.set('track', state.trackId);
   }
 
   if (state.page === 'suggest' && state.suggestCourseId) {
@@ -111,5 +119,7 @@ export function buildSearchString(state: RouteState): string {
   }
 
   const str = params.toString();
-  return str ? `?${str}` : window.location.pathname;
+  const basePath = typeof window !== 'undefined' ? window.location.pathname : '/';
+  return str ? `?${str}` : basePath;
 }
+

@@ -9,24 +9,20 @@ interface FooterProps {
 export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
   return (
     <footer className="mt-20 border-t border-[var(--color-border)] bg-[var(--color-surface-muted)]">
-      <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8">
-        <div className="grid gap-10 md:grid-cols-12">
-          <div className="md:col-span-5 space-y-3">
+      <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
+        <div className="grid gap-8 md:grid-cols-12">
+          <div className="md:col-span-5 space-y-2.5">
             <BrandMark />
             <p className="text-sm font-bold text-[var(--color-ink)]">
               المنصة الدولية للتدريب والتطوير
             </p>
-            <p dir="ltr" className="text-right text-xs text-[var(--color-ink-muted)]">
-              Al-Minassa Al-Dawliya for Training and Development
-            </p>
-            <p className="max-w-md text-sm leading-relaxed text-[var(--color-ink-muted)]">
-              دليل عربي مستقل للبحث في الدورات والمسارات التدريبية عبر المنصات العالمية والعربية،
-              مصمم للمتعلمين في العراق والمنطقة العربية دون الحاجة لتسجيل حساب.
+            <p className="max-w-sm text-xs leading-relaxed text-[var(--color-ink-muted)]">
+              دليل عربي لاكتشاف الدورات والمسارات التدريبية من المنصات العالمية والعربية دون تسجيل حساب.
             </p>
           </div>
 
-          <div className="md:col-span-3 space-y-3">
-            <h2 className="text-sm font-bold text-[var(--color-ink)]">الدليل</h2>
+          <div className="md:col-span-3 space-y-2.5">
+            <h2 className="text-xs font-bold text-[var(--color-ink)]">تصفح الدليل</h2>
             <ul className="space-y-2 text-sm text-[var(--color-ink-muted)]">
               <li>
                 <button
@@ -61,14 +57,14 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                   onClick={() => onNavigate('sources')}
                   className="transition-colors duration-150 hover:text-[var(--color-brand)]"
                 >
-                  المنصات ومصادر البيانات
+                  المنصات والمصادر
                 </button>
               </li>
             </ul>
           </div>
 
-          <div className="md:col-span-4 space-y-3">
-            <h2 className="text-sm font-bold text-[var(--color-ink)]">عن المنصة والحوكمة</h2>
+          <div className="md:col-span-4 space-y-2.5">
+            <h2 className="text-xs font-bold text-[var(--color-ink)]">عن المنصة والحوكمة</h2>
             <ul className="space-y-2 text-sm text-[var(--color-ink-muted)]">
               <li>
                 <button
@@ -85,7 +81,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                   onClick={() => onNavigate('suggest')}
                   className="transition-colors duration-150 hover:text-[var(--color-brand)]"
                 >
-                  اقترح دورة أو صحح معلومة
+                  اقترح دورة أو تصحيحًا
                 </button>
               </li>
               <li>
@@ -94,19 +90,16 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                   onClick={() => onNavigate('legal')}
                   className="transition-colors duration-150 hover:text-[var(--color-brand)]"
                 >
-                  سياسة الخصوصية وشروط الاستخدام
+                  الخصوصية وشروط الاستخدام
                 </button>
               </li>
             </ul>
-            <p className="pt-2 text-xs leading-relaxed text-[var(--color-ink-muted)]">
-              التسجيل والسعر والشهادة تخضع لشروط المنصة الأصلية.
-            </p>
           </div>
         </div>
 
-        <div className="mt-10 flex flex-col gap-2 border-t border-[var(--color-border)] pt-6 text-xs text-[var(--color-ink-muted)] sm:flex-row sm:items-center sm:justify-between">
-          <p>© {new Date().getFullYear()} المنصة الدولية للتدريب والتطوير (MDTD).</p>
-          <p>دليل عربي مستقل للفرص التدريبية</p>
+        <div className="mt-8 flex flex-col gap-2 border-t border-[var(--color-border)] pt-5 text-xs text-[var(--color-ink-muted)] sm:flex-row sm:items-center sm:justify-between">
+          <p>© {new Date().getFullYear()} المنصة الدولية للتدريب والتطوير (MDTD)</p>
+          <p>التسجيل والشهادة والسعر تخضع لشروط المنصة الأصلية</p>
         </div>
       </div>
     </footer>
