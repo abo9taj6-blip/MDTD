@@ -530,10 +530,16 @@ export const SearchPage: React.FC<SearchPageProps> = ({
 
     const cacheKey = JSON.stringify({
       q: qText,
+      category: query.category ?? 'all',
       language: query.language ?? 'all',
       cost_type: query.cost_type ?? 'all',
+      certificate_status: query.certificate_status ?? 'all',
+      duration: query.duration ?? 'all',
       level: query.level ?? 'all',
+      content_type: query.content_type ?? 'all',
+      delivery_mode: query.delivery_mode ?? 'all',
       platform: query.platform ?? 'all',
+      sort: query.sort ?? 'relevance',
     });
 
     if (!forceRefresh && lastLiveKeyRef.current === cacheKey && liveData) {
@@ -546,10 +552,16 @@ export const SearchPage: React.FC<SearchPageProps> = ({
     try {
       const response = await courseService.searchLivePlatforms({
         q: qText,
+        category: query.category ?? 'all',
         language: query.language ?? 'all',
         cost_type: query.cost_type ?? 'all',
+        certificate_status: query.certificate_status ?? 'all',
+        duration: query.duration ?? 'all',
         level: query.level ?? 'all',
+        content_type: query.content_type ?? 'all',
+        delivery_mode: query.delivery_mode ?? 'all',
         platform: query.platform ?? 'all',
+        sort: query.sort ?? 'relevance',
       });
       if (reqId !== liveRequestIdRef.current) return;
       lastLiveKeyRef.current = cacheKey;
@@ -595,7 +607,20 @@ export const SearchPage: React.FC<SearchPageProps> = ({
     }
     fetchLivePlatforms();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchScope, trimmedQuery, query.language, query.cost_type, query.level, query.platform]);
+  }, [
+    searchScope,
+    trimmedQuery,
+    query.category,
+    query.language,
+    query.cost_type,
+    query.certificate_status,
+    query.duration,
+    query.level,
+    query.content_type,
+    query.delivery_mode,
+    query.platform,
+    query.sort,
+  ]);
 
   const activeFilters = useMemo(() => {
     const list: Array<{ key: keyof CourseFilterQuery; label: string }> = [];
@@ -1177,7 +1202,7 @@ export const SearchPage: React.FC<SearchPageProps> = ({
                     )}
                   </div>
 
-                  {liveData.items.length > 0 && (
+                  {liveData.items.length > 0 ? (
                     <div
                       className={
                         viewMode === 'grid'
@@ -1195,6 +1220,59 @@ export const SearchPage: React.FC<SearchPageProps> = ({
                           onToggleFavorite={onToggleFavorite}
                         />
                       ))}
+                    </div>
+                  ) : (
+                    <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-6 text-center space-y-4">
+                      <p className="text-sm text-[var(--color-ink-muted)]">
+                        لم تتطابق النتائج مع الفلاتر الحالية. يمكنك توسيع نطاق البحث بضغطة واحدة:
+                      </p>
+                      <div className="flex flex-wrap items-center justify-center gap-2.5">
+                        {query.language && query.language !== 'all' && (
+                          <button
+                            type="button"
+                            onClick={() => onUpdateQuery({ ...query, language: 'all', page: 1 }, true)}
+                            className="inline-flex h-9 items-center rounded-[10px] bg-[var(--color-brand)] px-4 text-xs font-semibold text-white transition-colors duration-150 hover:bg-[var(--color-brand-hover)]"
+                          >
+                            البحث بكل اللغات
+                          </button>
+                        )}
+                        {query.platform && query.platform !== 'all' && (
+                          <button
+                            type="button"
+                            onClick={() => onUpdateQuery({ ...query, platform: 'all', page: 1 }, true)}
+                            className="inline-flex h-9 items-center rounded-[10px] border border-[var(--color-border)] bg-white px-4 text-xs font-semibold text-[var(--color-ink)] transition-colors duration-150 hover:border-[var(--color-brand)] hover:text-[var(--color-brand)]"
+                          >
+                            البحث في كل المنصات
+                          </button>
+                        )}
+                        {activeFilters.length > 1 && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onUpdateQuery(
+                                {
+                                  q: trimmedQuery,
+                                  category: 'all',
+                                  platform: 'all',
+                                  cost_type: 'all',
+                                  language: 'all',
+                                  duration: 'all',
+                                  certificate_status: 'all',
+                                  level: 'all',
+                                  content_type: 'all',
+                                  delivery_mode: 'all',
+                                  page: 1,
+                                },
+                                true
+                              )
+                            }
+                            className="inline-flex h-9 items-center gap-1.5 rounded-[10px] border border-[var(--color-border)] bg-white px-4 text-xs font-semibold text-[var(--color-ink)] transition-colors duration-150 hover:border-[var(--color-brand)] hover:text-[var(--color-brand)]"
+                          >
+                            <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                            <span>إعادة ضبط الفلاتر</span>
+                          </button>
+                        )}
+                      </div>
                     </div>
                   )}
                 </div>

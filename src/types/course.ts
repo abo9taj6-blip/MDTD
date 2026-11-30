@@ -185,10 +185,16 @@ export interface GroundingSource {
 
 export interface LiveCourseSearchQuery {
   q: string;
+  category?: string;
   language?: string;
   cost_type?: CostType | 'all';
+  certificate_status?: CertificateStatus | 'all';
+  duration?: DurationRange;
   level?: CourseLevel | 'all';
+  content_type?: ContentType | 'all';
+  delivery_mode?: DeliveryMode | 'all';
   platform?: string;
+  sort?: SortOption;
 }
 
 export interface LiveCourseSearchResponse {

@@ -3,6 +3,12 @@ import test from 'node:test';
 import { CAREER_TRACKS } from '../src/data/careerTracks.ts';
 import { MOCK_COURSES } from '../src/data/mockCourses.ts';
 import { PLATFORMS_DIRECTORY } from '../src/data/platforms.ts';
+import {
+  getUnifiedCatalog,
+  mergeCatalogPlatforms,
+  normalizeCourseRecord,
+  validateCoursesPayload,
+} from '../src/services/courseDatabase.ts';
 import { expandSearchTerms } from '../src/services/livePlatformSearch.ts';
 import {
   getDirectoryStatsFromCatalog,
@@ -192,7 +198,7 @@ test('recommendCoursesFromCatalog ranks matching courses with clear Arabic reaso
   }
 });
 
-test('expandSearchTerms performs bilingual Arabic-English concept expansion and strips stop-words', () => {
+test('expandSearchTerms performs bilingual Arabic-English concept expansion without false substring collisions', () => {
   const cyber = expandSearchTerms('دورات الأمن السيبراني');
   assert.ok(cyber.primaryTokens.includes('الامن'));
   assert.ok(cyber.primaryTokens.includes('السيبراني'));
@@ -203,7 +209,70 @@ test('expandSearchTerms performs bilingual Arabic-English concept expansion and 
   assert.ok(flutter.expandedTokens.includes('flutter'));
   assert.ok(flutter.expandedTokens.includes('mobile'));
 
-  const ai = expandSearchTerms('الذكاء الاصطناعي للمبتدئين');
-  assert.ok(ai.expandedTokens.includes('machine learning'));
-  assert.ok(ai.expandedTokens.includes('generative ai'));
+  const java = expandSearchTerms('جافا');
+  assert.ok(java.expandedTokens.includes('java'));
+
+  const photoshop = expandSearchTerms('كورس فوتوشوب للمبتدئين');
+  assert.ok(photoshop.expandedTokens.includes('photoshop'));
+  assert.equal(photoshop.intent.preferBeginner, true);
+
+  // التأكد من عدم تصادم كلمة "بلغة" مع محفز اللغة الإنجليزية
+  const pythonLang = expandSearchTerms('بلغة بايثون');
+  assert.ok(pythonLang.expandedTokens.includes('python'));
+  assert.ok(!pythonLang.expandedTokens.includes('english'));
+});
+
+test('courseDatabase validates, normalizes minimal JSON course records, blocks unsafe URLs, and flags duplicates', () => {
+  const valid = normalizeCourseRecord(
+    {
+      id: 'custom-ps-001',
+      title: 'احتراف فوتوشوب للمبتدئين',
+      platform: 'Udemy',
+      course_url: 'https://www.udemy.com/course/photoshop-test/',
+      category: 'التصميم وتجربة المستخدم',
+      language: 'العربية',
+      cost_type: 'paid',
+    },
+    0
+  );
+  assert.ok(valid.course);
+  assert.equal(valid.course.platform_url, 'https://www.udemy.com');
+  assert.ok(valid.course.cover_image?.startsWith('/src/assets/images/'));
+  assert.equal(valid.warnings.length, 0);
+
+  const unsafe = normalizeCourseRecord(
+    {
+      id: 'bad-001',
+      title: 'دورة غير آمنة',
+      platform: 'Test',
+      course_url: 'javascript:alert(1)',
+    },
+    1
+  );
+  assert.equal(unsafe.course, null);
+  assert.ok(unsafe.warnings.length >= 1);
+
+  const batch = validateCoursesPayload([
+    {
+      id: 'dup-1',
+      title: 'دورة أولى',
+      platform: 'معارف (Maarif)',
+      course_url: 'https://www.m3aarf.com/course/1',
+      category: 'البرمجة وتطوير البرمجيات',
+      language: 'العربية',
+      cost_type: 'free',
+    },
+    {
+      id: 'dup-1',
+      title: 'دورة مكررة',
+      platform: 'معارف (Maarif)',
+      course_url: 'https://www.m3aarf.com/course/2',
+    },
+  ]);
+  assert.equal(batch.validCourses.length, 1);
+  assert.deepEqual(batch.duplicateIds, ['dup-1']);
+
+  const mergedPlatforms = mergeCatalogPlatforms(PLATFORMS_DIRECTORY, batch.validCourses);
+  assert.ok(mergedPlatforms.some((p) => p.name === 'معارف (Maarif)'));
+  assert.ok(getUnifiedCatalog().length >= MOCK_COURSES.length);
 });

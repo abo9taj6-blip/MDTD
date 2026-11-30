@@ -1,0 +1,86 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "MDTD Courses Database Schema",
+  "description": "المخطط القياسي لملف قاعدة بيانات الدورات التدريبية لمنصة MDTD",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "required": ["id", "title", "platform", "course_url", "category", "language", "cost_type"],
+    "properties": {
+      "id": { "type": "string", "minLength": 2 },
+      "title": { "type": "string", "minLength": 2 },
+      "original_title": { "type": "string" },
+      "platform": { "type": "string", "minLength": 2 },
+      "platform_url": { "type": "string", "format": "uri" },
+      "course_url": { "type": "string", "format": "uri" },
+      "url_type": {
+        "type": "string",
+        "enum": ["official_course", "official_platform_catalog", "demo_placeholder"]
+      },
+      "short_description": { "type": "string" },
+      "description": { "type": "string" },
+      "category": {
+        "type": "string",
+        "enum": [
+          "البرمجة وتطوير البرمجيات",
+          "البيانات والذكاء الاصطناعي",
+          "الأمن السيبراني والشبكات",
+          "إدارة المشاريع والأعمال",
+          "التصميم وتجربة المستخدم",
+          "التسويق الرقمي",
+          "الهندسة والطاقة",
+          "اللغات والمهارات الأكاديمية",
+          "المحاسبة والمالية",
+          "المهارات الإدارية والمهنية"
+        ]
+      },
+      "subcategory": { "type": "string" },
+      "skills": {
+        "type": "array",
+        "items": { "type": "string" }
+      },
+      "language": { "type": "string", "minLength": 2 },
+      "subtitles_languages": {
+        "type": "array",
+        "items": { "type": "string" }
+      },
+      "cost_type": {
+        "type": "string",
+        "enum": ["free", "paid", "audit_free_paid_cert", "unspecified"]
+      },
+      "price": { "type": ["number", "null"] },
+      "currency": { "type": ["string", "null"] },
+      "duration_hours": { "type": ["number", "null"] },
+      "duration_text": { "type": "string" },
+      "is_duration_estimated": { "type": "boolean" },
+      "certificate_status": {
+        "type": "string",
+        "enum": ["available", "unavailable", "unspecified"]
+      },
+      "certificate_details": { "type": "string" },
+      "level": {
+        "type": "string",
+        "enum": ["beginner", "intermediate", "advanced", "unspecified"]
+      },
+      "content_type": {
+        "type": "string",
+        "enum": ["course", "track", "program", "professional_certificate", "unspecified"]
+      },
+      "delivery_mode": {
+        "type": "string",
+        "enum": ["self_paced", "scheduled", "hybrid", "unspecified"]
+      },
+      "cover_image": { "type": ["string", "null"] },
+      "rating": { "type": ["number", "null"], "minimum": 0, "maximum": 5 },
+      "rating_source": { "type": ["string", "null"] },
+      "last_verified_at": { "type": ["string", "null"] },
+      "data_source": { "type": "string" },
+      "is_demo": { "type": "boolean" },
+      "verification_status": {
+        "type": "string",
+        "enum": ["verified_from_source", "recently_verified", "demo", "needs_review"]
+      },
+      "is_featured": { "type": "boolean" }
+    }
+  }
+}

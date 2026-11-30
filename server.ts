@@ -5,8 +5,12 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
 import { CAREER_TRACKS } from './src/data/careerTracks.ts';
-import { MOCK_COURSES } from './src/data/mockCourses.ts';
 import { PLATFORMS_DIRECTORY } from './src/data/platforms.ts';
+import {
+  getDatabaseStatus,
+  getUnifiedCatalog,
+  mergeCatalogPlatforms,
+} from './src/services/courseDatabase.ts';
 import {
   getLiveCachedCourseById,
   searchLiveTrainingPlatforms,
@@ -81,6 +85,37 @@ const ALLOWED_COST_TYPES = new Set<CostType | 'all'>([
   'unspecified',
 ]);
 
+const ALLOWED_CERT_STATUSES = new Set<CertificateStatus | 'all'>([
+  'all',
+  'available',
+  'unavailable',
+  'unspecified',
+]);
+
+const ALLOWED_CONTENT_TYPES = new Set<ContentType | 'all'>([
+  'all',
+  'course',
+  'track',
+  'program',
+  'professional_certificate',
+  'unspecified',
+]);
+
+const ALLOWED_DELIVERY_MODES = new Set<DeliveryMode | 'all'>([
+  'all',
+  'self_paced',
+  'scheduled',
+  'hybrid',
+  'unspecified',
+]);
+
+const ALLOWED_SORTS = new Set<SortOption>([
+  'relevance',
+  'newest_verified',
+  'shortest',
+  'price_asc',
+]);
+
 function ensureDataFile(): void {
   if (!SUGGESTIONS_FILE.startsWith(DATA_DIR + path.sep)) {
     throw new Error('Invalid suggestions file path');
@@ -127,21 +162,28 @@ async function startServer() {
   app.use(express.json({ limit: '64kb' }));
 
   app.get('/api/health', (_req, res) => {
+    const dbStatus = getDatabaseStatus();
     res.json({
       ok: true,
       mode: isProduction ? 'production' : 'development',
-      catalogCount: MOCK_COURSES.length,
+      catalogCount: dbStatus.totalCoursesCount,
+      jsonDatabaseCount: dbStatus.jsonDatabaseCount,
+      sourceFiles: dbStatus.sourceFiles,
     });
+  });
+
+  app.get('/api/database/status', (_req, res) => {
+    res.json(getDatabaseStatus());
   });
 
   app.get('/api/courses/featured', (req, res) => {
     const rawLimit = Number.parseInt(readStringParam(req.query.limit, '6'), 10);
     const limit = Number.isFinite(rawLimit) && rawLimit > 0 ? Math.min(rawLimit, 24) : 6;
-    res.json({ items: getFeaturedCoursesFromCatalog(MOCK_COURSES, limit) });
+    res.json({ items: getFeaturedCoursesFromCatalog(getUnifiedCatalog(), limit) });
   });
 
   app.get('/api/courses/filters', (_req, res) => {
-    const opts = getFilterOptionsFromCatalog(MOCK_COURSES);
+    const opts = getFilterOptionsFromCatalog(getUnifiedCatalog());
     const platforms = Array.from(new Set([...opts.platforms, 'Microsoft Learn'])).sort((a, b) =>
       a.localeCompare(b, 'ar')
     );
@@ -152,7 +194,7 @@ async function startServer() {
     const q = readStringParam(req.query.q);
     const rawLimit = Number.parseInt(readStringParam(req.query.limit, '7'), 10);
     const limit = Number.isFinite(rawLimit) && rawLimit > 0 ? Math.min(rawLimit, 15) : 7;
-    res.json({ items: getSuggestionsFromCatalog(MOCK_COURSES, q, limit) });
+    res.json({ items: getSuggestionsFromCatalog(getUnifiedCatalog(), q, limit) });
   });
 
   app.post('/api/courses/recommend', (req, res) => {
@@ -176,7 +218,7 @@ async function startServer() {
     };
 
     const limit = Number.isFinite(rawLimit) && rawLimit > 0 ? Math.min(rawLimit, 12) : 6;
-    res.json(recommendCoursesFromCatalog(MOCK_COURSES, criteria, limit));
+    res.json(recommendCoursesFromCatalog(getUnifiedCatalog(), criteria, limit));
   });
 
   app.post('/api/courses/live-search', async (req, res) => {
@@ -196,13 +238,24 @@ async function startServer() {
 
     const rawLevel = readStringParam(body.level, 'all') as CourseLevel | 'all';
     const rawCost = readStringParam(body.cost_type, 'all') as CostType | 'all';
+    const rawCert = readStringParam(body.certificate_status, 'all') as CertificateStatus | 'all';
+    const rawDuration = readStringParam(body.duration, 'all') as DurationRange;
+    const rawContentType = readStringParam(body.content_type, 'all') as ContentType | 'all';
+    const rawDeliveryMode = readStringParam(body.delivery_mode, 'all') as DeliveryMode | 'all';
+    const rawSort = readStringParam(body.sort, 'relevance') as SortOption;
 
     const query: LiveCourseSearchQuery = {
       q,
+      category: readStringParam(body.category, 'all').slice(0, 120),
       language: readStringParam(body.language, 'all').slice(0, 80),
       platform: readStringParam(body.platform, 'all').slice(0, 80),
       level: ALLOWED_LEVELS.has(rawLevel) ? rawLevel : 'all',
       cost_type: ALLOWED_COST_TYPES.has(rawCost) ? rawCost : 'all',
+      certificate_status: ALLOWED_CERT_STATUSES.has(rawCert) ? rawCert : 'all',
+      duration: ALLOWED_DURATIONS.has(rawDuration) ? rawDuration : 'all',
+      content_type: ALLOWED_CONTENT_TYPES.has(rawContentType) ? rawContentType : 'all',
+      delivery_mode: ALLOWED_DELIVERY_MODES.has(rawDeliveryMode) ? rawDeliveryMode : 'all',
+      sort: ALLOWED_SORTS.has(rawSort) ? rawSort : 'relevance',
     };
 
     try {
@@ -220,7 +273,7 @@ async function startServer() {
     const pageRaw = Number.parseInt(readStringParam(req.query.p, '1'), 10);
     const pageSizeRaw = Number.parseInt(readStringParam(req.query.pageSize, '9'), 10);
 
-    const response = searchCoursesInCatalog(MOCK_COURSES, {
+    const response = searchCoursesInCatalog(getUnifiedCatalog(), {
       q: readStringParam(req.query.q),
       category: readStringParam(req.query.category, 'all'),
       platform: readStringParam(req.query.platform, 'all'),
@@ -240,8 +293,9 @@ async function startServer() {
   });
 
   app.get('/api/courses/:id', (req, res) => {
+    const catalog = getUnifiedCatalog();
     const course =
-      MOCK_COURSES.find((c) => c.id === req.params.id) ??
+      catalog.find((c) => c.id === req.params.id) ??
       getLiveCachedCourseById(req.params.id);
     if (!course) {
       res.status(404).json({ error: 'لم يتم العثور على الدورة المطلوبة.' });
@@ -249,7 +303,7 @@ async function startServer() {
     }
     const rawLimit = Number.parseInt(readStringParam(req.query.limit, '3'), 10);
     const limit = Number.isFinite(rawLimit) && rawLimit > 0 ? Math.min(rawLimit, 12) : 3;
-    const related = getRelatedCoursesFromCatalog(MOCK_COURSES, course, limit);
+    const related = getRelatedCoursesFromCatalog(catalog, course, limit);
     res.json({ course, related });
   });
 
@@ -258,12 +312,14 @@ async function startServer() {
   });
 
   app.get('/api/platforms', (_req, res) => {
-    res.json({ items: getPlatformsWithCounts(PLATFORMS_DIRECTORY, MOCK_COURSES) });
+    const catalog = getUnifiedCatalog();
+    const allPlatforms = mergeCatalogPlatforms(PLATFORMS_DIRECTORY, catalog);
+    res.json({ items: getPlatformsWithCounts(allPlatforms, catalog) });
   });
 
   app.get('/api/stats', (_req, res) => {
     res.json({
-      stats: getDirectoryStatsFromCatalog(MOCK_COURSES),
+      stats: getDirectoryStatsFromCatalog(getUnifiedCatalog()),
     });
   });
 
